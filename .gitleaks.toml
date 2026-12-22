@@ -1,0 +1,22 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "t3n-agent-key"
+description = "Terminal 3 agent API key"
+regex = '''t3n_key_[A-Za-z0-9._-]{16,}'''
+
+[[rules]]
+id = "t3n-private-key"
+description = "Terminal 3 developer key or other private key in an assignment"
+regex = '''(?i)(?:key|secret)["']?\s*[:=]\s*["']?((?:0x)?[0-9a-f]{64})\b'''
+secretGroup = 1
+
+[[rules]]
+id = "season-seed"
+description = "Challenge season seed that has not been revealed"
+regex = '''SEASON_\d+_SEED\s*=\s*([0-9a-f]{64})\b'''
+secretGroup = 1
+
+[allowlist]
+paths = ['''(^|/)\.env$''', '''(^|/)(node_modules|\.cache|dist|target)/''']

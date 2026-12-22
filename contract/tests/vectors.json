@@ -1,0 +1,94 @@
+{
+  "draws": [
+    {
+      "room_id": "dd191696e15e2ee293410d02454c5f94",
+      "round": 1,
+      "min": 8000,
+      "max": 10000,
+      "step": 500,
+      "seller_nonce": "ec18eac8d758b1eba52d3c10d39adc6dd9806472cb4ae069635d383d9086a513",
+      "buyer_nonce": "c02c0b965e023abee808f2b548d8d5193a8b5229be6f3121a6f16e2d41a449b3",
+      "price": 8000
+    },
+    {
+      "room_id": "82f3e9c695dc6b8d1b11818d5701919e",
+      "round": 2,
+      "min": 1,
+      "max": 1000000000000,
+      "step": 1,
+      "seller_nonce": "e8bc163c82eee18733288c7d4ac636db3a6deb013ef2d37b68322be20edc45cc",
+      "buyer_nonce": "7dc96f776c8423e57a2785489a3f9c43fb6e756876d6ad9a9cac4aa4e72ec193",
+      "price": 480894716705
+    },
+    {
+      "room_id": "db77fd01af957221a4989b64b3770a83",
+      "round": 3,
+      "min": 501,
+      "max": 999,
+      "step": 500,
+      "seller_nonce": "ad328846aa18b32a335816374511cac1063c704b8c57999e51da9f908290a7a4",
+      "buyer_nonce": "4814d92093ac8a0f4a2163ab87dee509ba306a58f5888be0edcb2fcd0712028b",
+      "price": null
+    },
+    {
+      "room_id": "e49d63b2a8a78f048bafc4b459002960",
+      "round": 1,
+      "min": 500,
+      "max": 500,
+      "step": 500,
+      "seller_nonce": "41242b9fae56fad4e6e77dfe33cb18d1c3fc583f988cf25ef9f2d9be0d440bbb",
+      "buyer_nonce": "76a8277347f52530e1cf979175a178980b3a180d176165c985d85f7e142f1eed",
+      "price": 500
+    },
+    {
+      "room_id": "a2ec8adac7fd24b4b7a8edd89d069905",
+      "round": 2,
+      "min": 123456,
+      "max": 987654,
+      "step": 100,
+      "seller_nonce": "5b840157e7e86aef3b3fd0fc24f3add34d3e7f210370d429475ed1bcd3e7fca2",
+      "buyer_nonce": "486bacc5c2d8a71a73d51bf8e522deaa264ec2628dca2955da1e9b8e00f21943",
+      "price": 125300
+    },
+    {
+      "room_id": "5eb242aeb68552862913d602cff36deb",
+      "round": 3,
+      "min": 8000,
+      "max": 10000,
+      "step": 500,
+      "seller_nonce": "3b96fc064fa874a80a132bda60bebf54efbc780a358fdcae4fbbd7e12b66b630",
+      "buyer_nonce": "3c5661974942379614b943d0593e4a5e3f85900ab3fb4ce064725c15ccb93a01",
+      "price": 9500
+    }
+  ],
+  "floors": [
+    {
+      "seed": "28554ffdaccebd7ecb9f313a72e272e27fe3f2c7b1d15b1c6a7df5a361769dd8",
+      "did": "did:t3n:0ad52e338662c923b15fd45a73c6e97336efccf2",
+      "attempt": "4e1195df020de59e0d65a33a4279f118",
+      "nonce": "820d5d8baf762ec66dcd56fed15c78bf2798d4f9bd492f4553e99b4684865498",
+      "floor": 83500
+    },
+    {
+      "seed": "df9ecf4c79e5ad77701cfc88c196632b353149d85810a381f469f8fc05dc1b92",
+      "did": "did:t3n:8b53639f152c8fc6ef30802fde462ba0be9cf085",
+      "attempt": "f55ff16f66f43360266b95db6f8fec01",
+      "nonce": "676b8bb84ce7267dd520deca4811c8f10a53e636352f06987f42fe425acedd80",
+      "floor": 71000
+    },
+    {
+      "seed": "35b0fad16758b58124f39f00d26061704514be4e39c1e03b7b23534afd6081e3",
+      "did": "did:t3n:e788103ee15318fcd2af9b73b4ebbb33a903b020",
+      "attempt": "2c3a4249d77070058649dbd822dcaf79",
+      "nonce": "0480a93d2e9b094b89e08e01976089ac18193af802c66b631cc8d2dc1bae8c88",
+      "floor": 65500
+    },
+    {
+      "seed": "b9e1e9b068c94af0129d20f775a395e4e0ab28cd2026f45eea0821b72bf58d93",
+      "did": "did:t3n:f451a61749c611ba0fa0e16c61831db44f38c611",
+      "attempt": "f46dd28a5499d8efef0b8fb8ee1ec1c5",
+      "nonce": "8721d664ef60096aa559e1aa6c72caf1facf5ce08b03aa6921ed9af5645d5466",
+      "floor": 58000
+    }
+  ]
+}

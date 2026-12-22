@@ -1,0 +1,31 @@
+// Host packages in deps/ are vendored, unchanged, from Terminal 3's
+// agent-vault-starter (Trinity release testnet-v1.0.12).
+package z:peitho@0.1.0;
+
+// No HTTP interface: a sealed value has no way out of the enclave except
+// through the answers below.
+world peitho {
+  import host:tenant/tenant-context@2.0.0;
+  import host:interfaces/logging@2.4.0;
+  import host:interfaces/kv-store@2.4.0;
+
+  export contracts;
+}
+
+interface contracts {
+  record generic-input {
+    input:        option<list<u8>>,
+    user-profile: option<list<u8>>,
+    context:      option<list<u8>>,
+  }
+
+  open-room:       func(req: generic-input) -> result<list<u8>, string>;
+  join-room:       func(req: generic-input) -> result<list<u8>, string>;
+  seal:            func(req: generic-input) -> result<list<u8>, string>;
+  withdraw:        func(req: generic-input) -> result<list<u8>, string>;
+  evaluate:        func(req: generic-input) -> result<list<u8>, string>;
+  status:          func(req: generic-input) -> result<list<u8>, string>;
+  set-season:      func(req: generic-input) -> result<list<u8>, string>;
+  challenge-start: func(req: generic-input) -> result<list<u8>, string>;
+  challenge-offer: func(req: generic-input) -> result<list<u8>, string>;
+}

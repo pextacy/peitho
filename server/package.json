@@ -1,0 +1,12 @@
+{
+  "name": "@peitho/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "@peitho/shared": "0.0.0",
+    "hono": "5.0.4",
+    "zod": "4.6.7"
+  }
+}
