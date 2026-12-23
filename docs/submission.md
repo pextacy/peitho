@@ -1,6 +1,6 @@
 # Submission pack
 
-Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-grant/detail). Deadline: 24 Dec 2026, 15:59 UTC (18:59 Istanbul). Fill every `TODO` before sending, and update the numbers from `npm run t3:proof`.
+Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-grant/detail). Deadline: 24 Dec 2026, 15:59 UTC (18:59 Istanbul).
 
 ## Links
 
@@ -11,7 +11,8 @@ Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-gran
 | Source | https://github.com/pextacy/peitho |
 | Demo video | https://youtu.be/ZBoCTY5S0c0 |
 | X post | https://x.com/Pextacy1/status/2135853444141601074 |
-| Contact | TODO |
+| DoraHacks page | https://dorahacks.io/build/56175 |
+| Contact | [@Pextacy1 on X](https://x.com/Pextacy1) |
 
 ## One line
 
@@ -46,9 +47,7 @@ You can test the idea in the leak challenge. Echo has her lowest price in her pr
 
 ## Traction
 
-On 23 Dec 2026 at 22:15 Istanbul: **0 outside users.** The app got its public address that evening. All calls so far come from six team and test accounts, listed in [excluded-dids.md](excluded-dids.md), and are not counted.
-
-Replace this with the numbers from `/traction` on the day. Say how many accounts were left out. Never add test accounts to the count.
+On 24 Dec 2026 at 00:56 Istanbul: **0 outside users.** The app got its public address the evening before, and the first posts went out that night. All calls so far come from eight team and test accounts, listed in [excluded-dids.md](excluded-dids.md), and are not counted. The [traction page](https://peitho-production-2b0693a7.up.railway.app/traction) shows the current number.
 
 ## What it doesn't protect against
 
@@ -66,7 +65,7 @@ Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, 
 
 ## Last checks
 
-- [ ] Every `TODO` above is filled
+- [x] Every link and contact above is filled
 - [ ] Someone else, on their own phone and network, signed in with a real email code and sealed a number
 - [ ] `docs/seasons.md` is public before the first challenge attempt
 - [ ] `npm run t3:proof` matches `/traction`
