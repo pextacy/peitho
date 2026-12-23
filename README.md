@@ -1,5 +1,7 @@
 # Peitho
 
+![Peitho: an engraved Greek goddess with a black bar over her eyes](docs/images/logo.png)
+
 **Find out if your prices overlap without showing yours.**
 
 Two people each seal one price limit in a [Terminal 3](https://www.terminal3.io) enclave. An AI broker asks one question: do they overlap? It never sees either number, so nobody can talk it into revealing one. Both numbers are deleted when the answer comes back.

@@ -30,6 +30,16 @@ export function Home() {
         </div>
       </section>
 
+      <section className="goddess">
+        <div>
+          <img src="/goddess.webp" alt="" width="900" height="900" />
+          <div>
+            <h2>{t("You can't persuade Persuasion")}</h2>
+            <p>{t("Peitho is named after the Greek goddess of persuasion. An AI agent that knows your limit can be talked out of it, so this one never knows.")}</p>
+          </div>
+        </div>
+      </section>
+
       <section className="about">
         <h2>{t("You each seal a number")}</h2>
         <p>{t("It goes encrypted from your browser to a Terminal 3 enclave.")}</p>
@@ -37,10 +47,6 @@ export function Home() {
         <p>{t("Is there a deal? It never sees either number.")}</p>
         <h2>{t("You both get the answer")}</h2>
         <p>{t("Both numbers are deleted when it comes back.")}</p>
-        <h2>{t("You can't persuade Persuasion")}</h2>
-        <p>
-          {t("Peitho is named after the Greek goddess of persuasion. An AI agent that knows your limit can be talked out of it, so this one never knows.")}
-        </p>
         <h2>{t("What this can't protect you from")}</h2>
         <div>
           <Dangers />

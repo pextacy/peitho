@@ -82,7 +82,7 @@ function App() {
   return (
     <>
       <header className="top">
-        <Link href="/" className="brand">Peitho</Link>
+        <Link href="/" className="brand"><img src="/favicon.png" alt="" width="40" height="40" />Peitho</Link>
         <div className="top-actions">
           {signedIn ? (
             <>
