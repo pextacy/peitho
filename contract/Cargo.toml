@@ -23,9 +23,6 @@ codegen-units = 1
 strip = true
 panic = "abort"
 
-[[example]]
-name = "mock_enclave"
-
 [lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"

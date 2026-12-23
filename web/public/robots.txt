@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /room/
+Disallow: /rooms
+Disallow: /account
+Disallow: /api/
+Disallow: /t3n/

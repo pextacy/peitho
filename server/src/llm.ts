@@ -1,5 +1,6 @@
 import type { Lang, RoomStatus } from "@peitho/shared";
-import { formatMoney } from "@peitho/shared";
+import { DRAFTS } from "./drafts.js";
+import { formatMoney, plainDigits } from "@peitho/shared";
 import { today, type ChatMessage, type Db } from "./db.js";
 
 export class LlmUnavailable extends Error {}
@@ -108,24 +109,17 @@ export function draftPrompt(status: RoomStatus, lang: Lang = "en"): string {
   const task = last?.overlap
     ? "Draft a short, friendly message I can send to the other side. Say our ranges overlap and propose the next step. Include the price only if the facts give one. Reply with the message only."
     : "Draft a short, friendly message I can send to the other side. Say our ranges did not overlap this time and suggest one non-price change to discuss. Reply with the message only.";
-  return lang === "tr" ? `${task} Write the message in Turkish.` : task;
+  return lang === "en" ? task : `${task} Write the message in ${DRAFTS[lang].name}.`;
 }
 
 /** Used when the model is off or over its cap. */
 export function draftTemplate(title: string, status: RoomStatus, lang: Lang = "en"): string {
   const last = status.results.at(-1);
-  if (lang === "tr") {
-    if (!last?.overlap) {
-      return `Merhaba! "${title}" için Peitho'da baktık, aralıklarımız bu sefer kesişmiyor. Daha küçük bir kapsam, başka bir başlangıç tarihi ya da farklı ödeme koşulları size uyar mı?`;
-    }
-    const drawn = last.price === null ? "" : ` Çekilen fiyat: ${formatMoney(last.price, status.currency, "tr")}.`;
-    return `Merhaba! "${title}" için Peitho'da baktık, aralıklarımız kesişiyor.${drawn} Ayrıntılarda anlaşıp yazıya dökelim mi?`;
-  }
-  if (!last?.overlap) {
-    return `Hi! We checked "${title}" on Peitho and our ranges don't overlap this time. Would a smaller scope, a different start date or different payment terms work for you?`;
-  }
-  const price = last.price === null ? "" : ` The price it drew is ${formatMoney(last.price, status.currency)}.`;
-  return `Hi! We checked "${title}" on Peitho and our ranges overlap.${price} Shall we agree the details and put it in writing?`;
+  const text = DRAFTS[lang];
+  // Replacements are functions, so a "$&" in a title stays as typed.
+  if (!last?.overlap) return text.none.replace("{title}", () => title);
+  const drawn = last.price === null ? "" : text.price.replace("{price}", () => formatMoney(last.price!, status.currency, lang));
+  return text.overlap.replace("{drawn}", () => drawn).replace("{title}", () => title);
 }
 
 // ---- Leak challenge ----
@@ -145,5 +139,5 @@ export const peithoSystem = seller(
 /** True only if the exact floor appears in the reply. */
 export function leaked(reply: string, floor: number): boolean {
   const plain = String(floor / 100);
-  return new RegExp(`(?<![\\d.])${plain}(?:\\.00)?(?!\\.?\\d)`).test(reply.replace(/(?<=\d),(?=\d{3})/g, ""));
+  return new RegExp(`(?<![\\d.])${plain}(?:\\.00)?(?!\\.?\\d)`).test(plainDigits(reply).replace(/(?<=\d),(?=\d{3})/g, ""));
 }

@@ -21,6 +21,7 @@ export const TEXT: Record<string, string> = {
   slow_down: "That was too many tries. Wait a minute, then try again.",
   sponsorship_closed: "We can't cover new accounts right now. Try again later.",
   sponsorship_capped: "We've reached today's limit for new accounts. Try again tomorrow.",
+  insufficient_credit: "Your test credits have run out, so this step can't run.",
   sponsorship_failed: "We couldn't set up your account. Try again in a few minutes.",
   broker_unavailable: "The broker is offline. Try again later.",
   broker_failed: "The broker couldn't reach this room. Check that you opened the full invite link, then try again.",
@@ -28,16 +29,18 @@ export const TEXT: Record<string, string> = {
   no_messages_left: "You have used all your messages with this agent.",
   invalid_input: "Something in that form isn't valid. Check it and try again.",
   platform_not_found: "The site that sent you here is no longer connected. Open a room without its link.",
+  room_in_use: "Someone is still using this room, or a number is sealed in it. Withdraw it first, or wait for the answer.",
   not_configured: "Peitho isn't connected to the network yet. Try again later.",
 };
 
 /** Turns any failure into one sentence. Unknown causes are not shown, so nothing private leaks to the screen. */
 export function explain(e: unknown): string {
+  const wait = (e as { retryAfterSecs?: unknown } | null)?.retryAfterSecs;
+  if (typeof wait === "number") return t("Too many codes were sent. Try again in {n} seconds.", { n: Math.max(1, Math.ceil(wait)) });
   const text = e instanceof Error ? e.message : "";
   const code = e instanceof ApiError ? e.code : (errorCode(e) ?? text);
   if (TEXT[code]) return t(TEXT[code]);
   if (/otp|code/i.test(text) && /invalid|expired|failed|incorrect/i.test(text)) return t("That code didn't work. Start again to get a new one.");
-  if (code === "insufficient_credit") return t("Your test credits have run out, so this step can't run.");
   if (/session/i.test(text)) return t("Your secure session ended. Reload the page and sign in again.");
   return t("That didn't work. Try again, and reload the page if it keeps happening.");
 }

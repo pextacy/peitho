@@ -26,9 +26,13 @@ Testnet, SDK 5.49.0, 22 Dec 2026, from one Mac in Turkey. Single runs, not avera
 | Allow the broker (`updateMemberDelegation`) | 190 |
 | `status` | 70 |
 | `seal` | 190 |
+| `withdraw` | 170 |
+| Take back the broker's permission (`revokeMemberDelegationForOrg`) | 30 |
+| Open a challenge season (`set-season`), from the balance before and after | about 220 |
 | A refused call to our contract (`status`, no such room) | 0 |
 
 This fits about 10 credits a call plus 60 for each storage operation; that rule is our inference, not documented.
+`withdraw` and the revoke were measured through the real pages with `npm run t3:deal`, where opening a room and allowing the broker together took 6.6 s, a seal 1.8 to 2.3 s, a withdrawal 2.6 s and a revoke 3.1 s.
 One side of a room therefore needs about 510 credits. `join-room` and `evaluate` ran on or await agent accounts, whose balance cannot be read, so they are not measured.
 A key-based DID with no verified email is not a user on T3N: it cannot join an organisation or be funded.
 

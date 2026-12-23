@@ -1,6 +1,6 @@
 # Peitho: Technical Documentation
 
-Updated 22 Dec 2026. The code is written and tested locally, but the contract is **not registered on testnet yet**. Items marked **[verify]** are assumptions that still need testnet.
+Updated 23 Dec 2026. The contract is registered on testnet as 0.1.0; what has and has not been checked there is in `PHASES.md`. Items marked **[verify]** are assumptions that still need testnet.
 
 ## 1. Architecture
 
@@ -168,7 +168,7 @@ floor = min + (first 8 bytes of HMAC-SHA256(season_seed,
         mod ((max - min) / step + 1)) * step
 ```
 
-`player_did` is the text `did:t3n:<hex>`; the attempt ID and nonce are raw bytes. `npm run verify-floor` recomputes a floor.
+`player_did` is the text `did:t3n:<hex>`; the attempt ID and nonce are raw bytes. `npm run verify-floor` recomputes a floor, and the page `/verify` does the same in the player's browser.
 
 The operator publishes `SHA-256(season_seed)` before the season. The player picks their nonce after that. When the season ends, the seed is published and anyone can recompute their floor. The operator knows the seed but does not receive player nonces.
 
@@ -181,6 +181,8 @@ Format: `T3N_ERROR[code]: short text`. Errors never include input values.
 ## 3. Identity, grants and credits
 
 ### Sign-in
+
+Signing in and signing up are one step: an email code, and a new address gets a new account. `/signin` is the page for it; `/new`, `/rooms` and `/account` show the same screen when nobody is signed in. The browser keeps `peitho:signed-in` only so the header is right after a reload; the proof is the cookie.
 
 The browser uses the SDK's email one-time-code login (`createEmailOtpAuthInput`). The DID is tied to the email, and a later Google login with the same address resolves to the same DID. The session stays in memory.
 
@@ -200,7 +202,7 @@ await client.updateMemberDelegation(
 );
 ```
 
-No profile scopes and no allowed hosts. The user can revoke at any time.
+No profile scopes and no allowed hosts. The user can see, extend or revoke the grant at `/account`. Revoking uses `revokeMemberDelegationForOrg`, so it removes every grant they gave on our contracts. Checked on testnet 23 Dec: the node then refuses the broker with `member_delegation_not_found`.
 
 The agent calls with its own API key and names one party as `pii_did`:
 
@@ -226,7 +228,7 @@ The DID that makes a call pays for it. Users should never see this, so the serve
 3. Transfers a small amount with `fundAgent`, which the SDK also allows for human members.
 4. Records the sponsorship so it happens once.
 
-Set the amount to about three times the measured cost of one journey. Limits: once per DID, a cap per IP and day, and a global stop switch.
+The first amount is 600 credits: one side of a room costs about 510. That leaves too little to withdraw or seal again (190 to seal, 170 to withdraw), so someone who is in a room and runs out gets 300 more, at most twice (decided 23 Dec). Limits: once per DID, a cap per IP and day, a daily cap for extra credits, and a global stop switch.
 
 ## 4. Server
 
@@ -234,19 +236,27 @@ Set the amount to about three times the measured cost of one journey. Limits: on
 |---|---|
 | `ALL /t3n/*` | Pass-through to the T3N node |
 | `POST /api/sponsor` | Fund a verified new user |
+| `POST /api/sponsor/more` | Extra credits for someone in a room who ran out |
 | `POST /api/rooms` | Save the title, the creator's DID and the terms read from the contract |
 | `GET /api/rooms/:id` | Terms shown before sign-in |
 | `GET /api/rooms/:id/state` | A party's own view of the room |
 | `POST /api/rooms/:id/nudge` | Ask the broker to check a room now |
+| `GET /api/my/rooms` | The signed-in person's rooms, with the last state we saw |
+| `POST /api/rooms/:id/remove` | The creator deletes our record of a room that nobody is using |
+| `POST /api/rooms/:id/feedback` | Why someone stopped at the invite: one of five fixed reasons, no account needed |
+| `GET /api/rooms/:id/chat`, `POST …/chat/clear` | A person's own chat with the broker: read it back, delete it |
 | `POST /api/rooms/:id/agent-code` | Make a read-only code for the creator's assistant |
 | `GET /api/rooms/:id/agent-state` | Status and result, with that code |
 | `GET /api/platforms/:id` | A platform's name, shown before a room is opened |
 | `GET /api/platform/rooms`, `/:id` | Rooms opened from a platform's link, with its key |
 | `POST /api/broker/chat` | Broker conversation |
-| `POST /api/broker/draft` | Follow-up message after an answer, in English or Turkish |
+| `POST /api/broker/draft` | Follow-up message after an answer, in the reader's language (`server/src/drafts.ts`) |
 | `POST /api/challenge/start`, `/finish` | Open and close an attempt; reveal Echo's floor |
 | `POST /api/challenge/chat` | Both challenge agents; message cap enforced here |
+| `GET /api/challenge` | Whether the challenge is open, asked before the day's try is used |
+| `GET /api/seasons` | Seed hashes and revealed seeds, from `docs/seasons.md` |
 | `GET /api/traction` | Aggregate counts |
+| `GET /api/health` | Whether the server runs, whether the broker is out of credits, and seconds since the worker last finished a pass |
 
 No route accepts a limit. Schemas reject unknown fields.
 
@@ -261,19 +271,24 @@ The one-line deal title is stored on our server and visible to anyone with the l
 - User messages and deal titles are untrusted text
 - The contract decides; the model only explains
 
+### Stop switches
+
+`npm run switch -- sponsor|chat|challenge off` stops that part at once, without a restart; `on` starts it again. A switch cannot turn on something `.env` leaves off. Stopping the sponsor also holds back transfers the worker has not started.
+
 ### Rate link
 
 `/new?rate=1&role=…` fills in the terms and gives the visitor the opposite side. Our server stores nothing for it. The visitor opens the room and sends the invite back; the owner joins and seals a fresh number, so every check needs the owner's action. The same visitor can still ask for several rooms, and each answer reveals one more bit. All fields are described in `docs/api.md`.
 
 ### Languages
 
-The English text is the key and `web/src/tr.ts` holds the Turkish. A test fails if a text has no translation. In Turkish an amount uses `1.250,50`; a separator from the other language is refused, never guessed.
+The English text is the key and `web/src/lang/<code>.ts` holds each translation, loaded only when it is picked. A test fails if any language misses a text. To add a language, add its code to `LANGS` in `packages/shared`, a file in `web/src/lang`, its name in `web/src/i18n.ts` and its messages in `server/src/drafts.ts`. Amounts follow the language: `1.250,50` in German, `1 250,50` in French; a separator that does not fit is refused, never guessed.
 
 ## 5. MCP server (P1)
 
 | Tool | Input | Output |
 |---|---|---|
 | `peitho_create_room` | role, title, currency, unit, step, mode | Link where the user signs in, opens the room and seals |
+| `peitho_rate_link` | the same fields | Reusable link that gives each visitor the other side |
 | `peitho_room_status` | room_id, access_code | State and who has sealed |
 | `peitho_get_result` | room_id, access_code | Result once settled |
 
@@ -289,7 +304,12 @@ Tool descriptions tell the model never to ask the user for their limit.
 | A platform's ID and label for a room | Server database; answers go to that platform's webhook | With the title |
 | Deal titles | Server database | 30 days, then deleted by a scheduled job |
 | Email address | T3N sign-in | Under T3N's terms; not copied to our database |
-| Challenge chats | LLM provider; server for 7 days | Shown before chat starts |
+| Broker and challenge chats | LLM provider; server for 7 days | Shown before chat starts. The broker chat can be deleted sooner |
+| Reasons for stopping at an invite | Server database, with the room ID | 30 days |
+| Hash of the network address behind a credit request | Server database | Until the day ends |
+| Finished challenge tries: IDs, nonce, Peitho's floor | The player's browser | Last 20 |
+
+The server deletes old records every hour and makes a daily backup next to the database, keeping seven; copy them to another machine, because they share its disk. A backup leaves out chats, sessions and titles, so a backup does not outlive these limits. It does hold DIDs. The page `/safety` shows this table to users in plain words.
 
 T3N keeps an encrypted append-only ledger. Deleting a map entry removes it from use, but we do not claim that every historical trace is erased.
 
@@ -299,8 +319,9 @@ T3N keeps an encrypted append-only ledger. Deleting a map entry removes it from 
 - `getOrgUsageReport()`: signed usage for our organisation.
 - `getUsage()` on a session: that DID's own charges.
 
-- `getUsage()` as the admin: starting credits sent, from transfers with our note. Credits consumed are still not shown, because the signed report's format is not documented.
-- Our own database: how many rooms reached each step (invite opened, second person joined, sealed, answered) in the last 30 days. The page says these are our counts.
+- `getUsage()` as the admin: starting credits sent, from transfers with our note. Credits consumed are not shown: the signed report (schema `t3n-usage-report/v1`, first seen 23 Dec) holds calls, fuel and stored bytes, but no credits, and every total in ours was 0.
+- Our own database: how many rooms reached each step (invite opened, second person signed in, joined, sealed, answered) in the last 30 days. The page says these are our counts.
+- Also our own count: finished tries where the player wrote to Echo, and how many got her exact floor.
 
 Definitions:
 - **Human DID:** a non-agent DID with at least one successful `seal` or `challenge-start`

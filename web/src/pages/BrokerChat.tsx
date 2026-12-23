@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { mentionsAmount, removeAmounts, type RoomStatus } from "@peitho/shared";
+import { mentionsAmount, removeAmounts, type ChatLine, type RoomStatus } from "@peitho/shared";
 import { api, getConfig } from "../api";
 import { explain } from "../copy";
 import { lang, t } from "../i18n";
@@ -24,6 +24,12 @@ export function BrokerChat({ roomId, status }: { roomId: string; status: RoomSta
   useEffect(() => {
     getConfig().then((c) => setOn(c.chat), () => undefined);
   }, []);
+  useEffect(() => {
+    api<{ lines: ChatLine[] }>(`/rooms/${roomId}/chat`).then(({ lines: old }) => {
+      // Not over a message sent while this was loading.
+      setLines((now) => (now.length ? now : old.map((l) => ({ from: l.role === "user" ? "you" : "broker", text: l.text }))));
+    }, () => undefined);
+  }, [roomId]);
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -65,6 +71,7 @@ export function BrokerChat({ roomId, status }: { roomId: string; status: RoomSta
       {on && (
         <section>
           <h2>{t("Ask the broker")}</h2>
+          <p className="note">{t("Your questions go to an AI provider and stay on our server for 7 days.")}</p>
           <ol className="chat" aria-live="polite">
             {lines.map((l, i) => <li key={i} className={l.from}><span className="sr">{l.from === "you" ? t("You") : t("Broker")}: </span>{l.text}</li>)}
           </ol>
@@ -81,6 +88,9 @@ export function BrokerChat({ roomId, status }: { roomId: string; status: RoomSta
             <p className="problem" role="alert">{problem}</p>
             <button disabled={busy}>{busy ? t("Asking…") : t("Ask")}</button>
           </form>
+          {lines.length > 0 && !busy && (
+            <Action quiet busy={t("Deleting…")} run={async () => { await api(`/rooms/${roomId}/chat/clear`, {}); setLines([]); }}>{t("Delete this chat")}</Action>
+          )}
         </section>
       )}
     </>

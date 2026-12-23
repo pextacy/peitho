@@ -1,10 +1,11 @@
-import { relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { createBroker } from "./broker.js";
 import { openDb } from "./db.js";
 import { createAsk, parseModels } from "./llm.js";
+import { tidy } from "./tidy.js";
 
 const env = process.env;
 if (env.T3N_API_KEY) {
@@ -20,7 +21,11 @@ const number = (name: string, fallback: number) => {
 };
 const models = parseModels(env.LLM_MODELS || "google/gemini-3.8-flash");
 const contract = env.PUBLIC_CONTRACT ?? "";
-const db = openDb(env.DB_PATH || "data/peitho.sqlite");
+const dbPath = env.DB_PATH || "data/peitho.sqlite";
+const db = openDb(dbPath);
+const backups = dbPath === ":memory:" ? null : join(dirname(dbPath), "backups");
+tidy(db, backups);
+setInterval(() => tidy(db, backups), 3_600_000).unref();
 const port = number("PORT", 8787);
 
 const app = createApp({
@@ -47,12 +52,24 @@ const app = createApp({
   // Each look costs the broker about 70 credits. This only catches a page that closed right after sealing.
   watchMs: 10 * 60_000,
   webhookMs: 10_000,
+  seasonsFile: fileURLToPath(new URL("../../docs/seasons.md", import.meta.url)),
   webRoot: relative(process.cwd(), fileURLToPath(new URL("../../web/dist", import.meta.url))),
 });
 
-serve({ fetch: app.fetch, port, hostname: env.HOST || "127.0.0.1" }, () => {
+const server = serve({ fetch: app.fetch, port, hostname: env.HOST || "127.0.0.1" }, () => {
   console.log(`Peitho on http://localhost:${port}`);
   for (const [name, on] of [["contract", contract], ["broker", env.BROKER_API_KEY], ["chat", env.LLM_API_KEY], ["sponsorship", env.SPONSOR_ENABLED === "1"]]) {
     if (!on) console.log(`  ${name}: off`);
   }
 });
+
+// Lets open requests finish: one may be a paid model reply or the answer to a sealed room.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    setTimeout(() => process.exit(0), 10_000).unref();
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
+  });
+}

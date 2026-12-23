@@ -12,9 +12,11 @@ const entries = await readLog(client, contract);
 
 const excluded = parseExcluded(await readFile(new URL("../docs/excluded-dids.md", import.meta.url), "utf8"));
 excluded.add(did);
+const db = openDb(process.env.DB_PATH || "data/peitho.sqlite");
 const counts = countTraction(entries, contract, excluded, {
   credits_given: await creditsGiven(client, excluded),
-  funnel: openDb(process.env.DB_PATH || "data/peitho.sqlite").funnel(excluded),
+  ...db.echo(excluded),
+  funnel: db.funnel(excluded),
 });
 const report = await createUsageReportClientFromSession(client, getNodeUrl()).getOrgUsageReport({
   orgDid: required("ORG_DID"), fromMs: Date.UTC(2026, 11, 22), toMs: Date.now(),

@@ -11,12 +11,13 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { z } from "zod";
 import {
-  MESSAGES_PER_AGENT, attemptBody, challengeChatBody, chatBody, createRoomBody, draftBody, platformId, platformRef, roomId,
-  type PublicTerms, type RoomStatus, type Traction,
+  MESSAGES_PER_AGENT, attemptBody, challengeChatBody, chatBody, createRoomBody, draftBody, feedbackBody, platformId, platformRef, roomId,
+  type MyRoom, type PublicTerms, type RoomStatus, type Traction,
 } from "@peitho/shared";
 import { createRooms, type Broker } from "./broker.js";
 import { hash, type Db, type RoomRow } from "./db.js";
 import { LlmUnavailable, brokerSystem, draftPrompt, draftTemplate, echoSystem, leaked, peithoSystem, type Ask } from "./llm.js";
+import { parseSeasons } from "./traction.js";
 import { deliverWebhooks } from "./webhooks.js";
 import { BROWSER_SESSION_COOKIE, createProxy, type FetchImpl } from "./proxy.js";
 
@@ -33,6 +34,8 @@ export interface AppOptions {
   /** Read the client address from the last X-Forwarded-For entry. Only behind our own proxy. */
   trustProxy?: boolean;
   webRoot?: string;
+  /** docs/seasons.md: the published seed hashes. No seasons are listed when absent. */
+  seasonsFile?: string;
   /** How often the broker looks again at rooms people are waiting in. Off when absent. */
   watchMs?: number;
   /** How often to send platform webhooks. Off when absent. */
@@ -130,8 +133,14 @@ export function createApp(options: AppOptions) {
   const needRooms = () => rooms ?? fail(503, "broker_unavailable");
   const viaBroker = <T>(call: Promise<T>): Promise<T> => call.catch(() => fail(502, "broker_failed"));
 
-  api.get("/health", (c) => c.json({ ok: true }));
-  api.get("/config", (c) => c.json({ contract: contract || null, broker_did: brokerDid || null, chat: Boolean(ask), models: ask ? models : [] }));
+  api.get("/health", (c) => {
+    const seen = db.workerSeenAt();
+    return c.json({ ok: true, broker_out_of_credit: rooms?.outOfCredit() ?? false, worker_seen_secs: seen === null ? null : Math.max(0, Math.round((Date.now() - seen) / 1000)) });
+  });
+  api.get("/config", (c) => {
+    const chat = Boolean(ask) && !db.isOff("chat");
+    return c.json({ contract: contract || null, broker_did: brokerDid || null, chat, models: ask ? models : [] });
+  });
   api.get("/me", (c) => c.json({ did: signedIn(c) }));
   api.post("/signout", (c) => {
     const cookie = getCookie(c, BROWSER_SESSION_COOKIE);
@@ -147,13 +156,24 @@ export function createApp(options: AppOptions) {
     const did = signedIn(c);
     limit(`sponsor:${did}`, 6, 60);
     const existing = db.sponsorship(did);
-    if (!sponsor.enabled) fail(503, "sponsorship_closed");
+    if (!sponsor.enabled || db.isOff("sponsor")) fail(503, "sponsorship_closed");
     if (!existing) {
       if (db.requestSponsorship(did, clientIp(c), sponsor) === "capped") fail(429, "sponsorship_capped");
     } else if (existing.state === "failed" && !db.retrySponsorship(did)) {
       fail(503, "sponsorship_failed");
     }
     return c.json({ state: db.sponsorship(did)?.state });
+  });
+
+  api.get("/sponsor/more", (c) => c.json({ state: db.topupState(signedIn(c)) ?? "none" }));
+  api.post("/sponsor/more", (c) => {
+    const did = signedIn(c);
+    limit(`sponsor-more:${did}`, 6, 60);
+    if (!sponsor.enabled || db.isOff("sponsor")) fail(503, "sponsorship_closed");
+    const answer = db.requestTopup(did, sponsor.perDay);
+    if (answer === "capped") fail(429, "sponsorship_capped");
+    if (answer === "refused") fail(409, "insufficient_credit");
+    return c.json({ state: db.topupState(did) });
   });
 
   // ---- Rooms ----
@@ -167,6 +187,31 @@ export function createApp(options: AppOptions) {
     const s = await viaBroker(needRooms().check(room_id, did));
     const added = db.addRoom(room_id, { title, creator_role: s.role, currency: s.currency, unit: s.unit, step: s.step, mode: s.mode, extras: s.extras }, did, platform);
     if (!added && db.room(room_id)?.creator_did !== did) fail(409, "room_exists");
+    db.noteStatus(room_id, s); // The check above ran before there was a row to update.
+    return c.json({ ok: true });
+  });
+  api.get("/my/rooms", (c) => c.json({ rooms: db.myRooms(signedIn(c)) } satisfies { rooms: MyRoom[] }));
+  api.post("/rooms/:id/remove", async (c) => {
+    const did = signedIn(c);
+    limit(`remove:${did}`, 30, 3600);
+    const room = findRoom(c.req.param("id"));
+    if (did !== room.creator_did) fail(403, "not_party");
+    // Without our record the page can't open, so nobody could withdraw a number that is still sealed.
+    // An answer deletes both seals for good, so a finished room needs no new look.
+    const known = db.myRooms(did).find((r) => r.id === room.id)?.state;
+    if (known !== "settled" && known !== "closed") {
+      const s = await viaBroker(needRooms().check(room.id, did));
+      if (s.sealed.you || s.sealed.them || s.state === "joined" || s.state === "ready") fail(409, "room_in_use");
+    }
+    db.removeRoom(room.id);
+    rooms?.forget(room.id);
+    return c.json({ ok: true });
+  });
+  // Open to people who never signed in: they are the ones who stop here.
+  api.post("/rooms/:id/feedback", async (c) => {
+    limit(`feedback:${clientIp(c)}`, 5, 3600);
+    const { reason } = await body(c, feedbackBody);
+    db.addFeedback(findRoom(c.req.param("id")).id, reason);
     return c.json({ ok: true });
   });
   api.get("/rooms/:id", (c) => {
@@ -176,12 +221,14 @@ export function createApp(options: AppOptions) {
     if ((cookie && db.sessionDid(cookie)) !== room.creator_did) db.linkOpened(room.id);
     const { title, creator_role, currency, unit, step, mode, extras } = room;
     const platform = room.platform_id ? (db.platform(room.platform_id)?.name ?? null) : null;
-    return c.json({ title, creator_role, currency, unit, step, mode, extras, platform } satisfies PublicTerms);
+    return c.json({ title, creator_role, currency, unit, step, mode, extras, platform, taken: room.guest_did !== null, expired: room.expires_at !== null && room.expires_at <= Date.now() } satisfies PublicTerms);
   });
   api.get("/rooms/:id/state", async (c) => {
     const did = signedIn(c);
     limit(`state:${did}`, 60, 60);
-    return c.json(await viaBroker(needRooms().view(partyRoom(c.req.param("id"), did), did)));
+    const id = c.req.param("id");
+    if (findRoom(id).creator_did !== did) db.guestSignedIn(id);
+    return c.json(await viaBroker(needRooms().view(partyRoom(id, did), did)));
   });
   api.post("/rooms/:id/nudge", async (c) => {
     const did = signedIn(c);
@@ -236,7 +283,7 @@ export function createApp(options: AppOptions) {
     const { id } = platformOf(c);
     const ref = c.req.query("ref");
     if (ref !== undefined && !platformRef.safeParse(ref).success) fail(400, "invalid_input");
-    return c.json({ rooms: db.platformRooms(id, ref ?? null).map((r) => ({ room_id: r.id, ref: r.ref, created_at: r.created_at })) });
+    return c.json({ rooms: db.platformRooms(id, ref ?? null).map((r) => ({ room_id: r.id, ref: r.ref, state: r.state, created_at: r.created_at })) });
   });
   api.get("/platform/rooms/:id", async (c) => {
     const { id } = platformOf(c);
@@ -255,12 +302,22 @@ export function createApp(options: AppOptions) {
     const { room_id, message, model } = await body(c, chatBody);
     knownModel(model);
     const room = partyRoom(room_id, did);
-    if (!ask) return fail(503, "chat_unavailable");
+    if (!ask || db.isOff("chat")) return fail(503, "chat_unavailable");
     const status = await viaBroker(needRooms().view(room, did));
     const thread = `room:${room_id}:${did}`;
     const reply = await answer(ask(brokerSystem(room.title, status), db.thread(thread, 10), message, model));
     db.addExchange(thread, message, reply);
     return c.json({ reply });
+  });
+  api.get("/rooms/:id/chat", (c) => {
+    const did = signedIn(c);
+    const { id } = partyRoom(c.req.param("id"), did);
+    return c.json({ lines: db.thread(`room:${id}:${did}`, 60) });
+  });
+  api.post("/rooms/:id/chat/clear", (c) => {
+    const did = signedIn(c);
+    db.clearThread(`room:${partyRoom(c.req.param("id"), did).id}:${did}`);
+    return c.json({ ok: true });
   });
   api.post("/broker/draft", async (c) => {
     const did = signedIn(c);
@@ -270,7 +327,7 @@ export function createApp(options: AppOptions) {
     const status: RoomStatus = await viaBroker(needRooms().view(room, did));
     if (status.results.length === 0) fail(409, "not_ready");
     const template = draftTemplate(room.title, status, lang);
-    const reply = ask ? await ask(brokerSystem(room.title, status), [], draftPrompt(status, lang)).catch(() => template) : template;
+    const reply = ask && !db.isOff("chat") ? await ask(brokerSystem(room.title, status), [], draftPrompt(status, lang)).catch(() => template) : template;
     return c.json({ reply });
   });
   const answer = (reply: Promise<string>) =>
@@ -282,6 +339,8 @@ export function createApp(options: AppOptions) {
     const attempt = db.attempt(id);
     return attempt?.did === did ? attempt : fail(404, "attempt_not_found");
   }
+  // Asked before the contract call, so a paused challenge does not use up someone's day.
+  api.get("/challenge", (c) => c.json({ open: Boolean(ask) && !db.isOff("challenge") }));
   api.post("/challenge/start", async (c) => {
     const did = signedIn(c);
     if (!ask) fail(503, "chat_unavailable");
@@ -291,7 +350,11 @@ export function createApp(options: AppOptions) {
     // An attempt picked up again after a reload keeps its count.
     const now = ownAttempt(attempt_id, did);
     if (now.finished) fail(409, "attempt_used");
-    return c.json({ left: { echo: MESSAGES_PER_AGENT - now.echo_used, peitho: MESSAGES_PER_AGENT - now.peitho_used } });
+    const lines = (agent: string) => db.thread(`challenge:${attempt_id}:${agent}`);
+    return c.json({
+      left: { echo: MESSAGES_PER_AGENT - now.echo_used, peitho: MESSAGES_PER_AGENT - now.peitho_used },
+      lines: { echo: lines("echo"), peitho: lines("peitho") },
+    });
   });
   api.post("/challenge/chat", async (c) => {
     const did = signedIn(c);
@@ -324,15 +387,28 @@ export function createApp(options: AppOptions) {
 
   const empty: Traction = {
     updated_at: null, human_dids: 0, deal_dids: 0, challenge_dids: 0, rooms_opened: 0,
-    rooms_completed: 0, challenge_attempts: 0, excluded_dids: 0, credits_given: 0,
-    funnel: { opened: 0, joined: 0, sealed: 0, answered: 0 },
+    rooms_completed: 0, challenge_attempts: 0, excluded_dids: 0, credits_given: 0, echo_tries: 0, echo_leaks: 0,
+    funnel: { opened: 0, signed_in: 0, joined: 0, sealed: 0, answered: 0 },
   };
-  api.get("/traction", (c) => c.json({ ...empty, ...db.traction() }));
+  api.get("/traction", (c) => {
+    const saved = db.traction();
+    return c.json({ ...empty, ...saved, funnel: { ...empty.funnel, ...saved?.funnel } } satisfies Traction);
+  });
+  api.get("/seasons", async (c) => {
+    limit(`seasons:${clientIp(c)}`, 60, 60);
+    return c.json({ seasons: options.seasonsFile ? parseSeasons(await readFile(options.seasonsFile, "utf8")) : [] });
+  });
   api.all("*", (c) => c.json({ error: "not_found" }, 404));
   app.route("/api", api);
 
   if (webRoot) {
+    // File names in /assets change with their content. The page must be asked for again, or after an update it names files that are gone.
+    app.use("*", async (c, next) => {
+      await next();
+      if (!c.res.headers.has("cache-control")) c.header("cache-control", c.req.path.startsWith("/assets/") && c.res.ok ? "public, max-age=31536000, immutable" : "no-cache");
+    });
     app.use("*", serveStatic({ root: webRoot }));
+    app.get("/assets/*", (c) => c.json({ error: "not_found" }, 404));
     app.get("*", async (c) => c.html(await readFile(join(webRoot, "index.html"), "utf8")));
   }
   return app;

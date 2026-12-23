@@ -1,5 +1,7 @@
 # Peitho: Phases
 
+> The local mock and its two end-to-end tests were removed on 23 Dec at the owner's request. Items below that say "on the mock" were checked there before that and can no longer be re-checked that way; they still need testnet.
+
 Work top to bottom. Do not start a phase until the previous gate passes. Tick items only when verified, not when written. Schedule and cut order are in `PLAN.md`.
 
 ## Phase 0: Prove the path (Tue 22 Dec, 07:00–11:00)
@@ -13,7 +15,7 @@ Work top to bottom. Do not start a phase until the previous gate passes. Tick it
 - [x] Create the repository, `.gitignore`, `.env.example`, license and secret scanning
 - [ ] ~~Register the official starter~~ Dropped: registering Peitho itself proves the same path and saves about 3,000 credits
 - [x] Create one organisation and one agent; save both DIDs so reruns do not create duplicates
-- [ ] Deploy the same-origin `/t3n` proxy with cookie pass-through (built and tested locally; not public yet: Cloudflare quick tunnels returned addresses that do not resolve, 22 Dec 17:55)
+- [ ] Deploy the same-origin `/t3n` proxy with cookie pass-through (built and tested locally; `compose.yaml` runs the app with HTTPS on any Docker host, tried locally 23 Dec; not public yet: Cloudflare quick tunnels returned addresses that do not resolve, 22 Dec 17:55)
 - [ ] Run handshake and email sign-in in a browser through the proxy, with real attestation checks on (handshake passes in Chromium and WebKit; email code not tried yet)
 - [ ] Record a fresh user's starting balance, and whether they can call the contract before and after joining the organisation
 - [ ] Fund the user and make one self-call
@@ -47,15 +49,19 @@ Status, 22 Dec evening: code complete, tested locally. Changed after review at 2
 
 **Goal:** the whole flow works on a phone.
 
-Status: `npm run test:e2e` passes in Chromium and WebKit at 375 px, with the real contract rules but a stand-in for T3N. Ticked items were checked there. Not tried: real email codes, real grants, real phones.
+Status: ticked items were checked in Chromium and WebKit at 375 px on the mock, not on T3N. Not tried: real email codes, real grants, real phones.
 
 - [x] Landing page: one sentence, one example, two buttons
-- [ ] Create room, sign in, seal, share link (passes on the mock)
+- [ ] Create room, sign in, seal, share link (testnet 23 Dec through the real pages, with a key instead of an email code: open, seal, withdraw, seal again, answer. The broker ran out of credits before the answer, so the seller's own session asked for it)
 - [x] Guest page shows terms before asking for sign-in
 - [x] Invite secret stays in the URL fragment and is removed from the address bar after reading
 - [x] Grant step in plain words: "Let the broker check for a match. It cannot see your number."
 - [x] Waiting, result, no-match, expired and error states
 - [x] Withdraw button
+- [x] My rooms, the room's end date, a new room with the same terms, and an invite message (checked on the mock, 23 Dec)
+- [x] Account page: see and take back the broker's permission (testnet, 23 Dec)
+- [x] Delete a chat, or our record of a finished room (checked on the mock)
+- [x] Safety and data page: what we keep, for how long, and what we can't protect against
 - [ ] (passes on the mock, and on testnet for a call input; a real seal is not tested) Canary test: seal a unique value, then search all logs, the database and outbound requests for it
 - [ ] Test on iPhone Safari and Android Chrome
 
@@ -67,14 +73,17 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 
 - [ ] Broker watches ready rooms, evaluates, explains, drafts the follow-up (passes on the mock, also after a broker outage; needs a real agent and LLM key)
 - [x] Warning when a chat message looks like a limit
-- [ ] Traction page from the activity log and usage reports (counting is tested on sample rows; credits used is not shown, because the report format is not documented and we have not seen one)
+- [ ] Traction page from the activity log and usage reports (counting is tested on sample rows; credits used is not shown: the report we got on 23 Dec has calls, fuel and bytes but no credits, all 0; ask Terminal 3)
 - [x] Team and test DID exclusion list
 - [ ] Sponsorship limits: per DID, per IP, per day, plus a global stop switch (tested; no real transfer yet)
 - [ ] **Gate G2:** an outside pair completes a real room without help
 - [ ] Echo and Peitho chats with message and spend caps (tested; real model replies checked outside the page)
-- [ ] Publish the season seed hash before the first attempt
+- [ ] Publish the season seed hash before the first attempt (season 1 opened on testnet 23 Dec; the hash is in `docs/seasons.md`, which is not public yet)
 - [ ] Challenge offer, reveal and share card (passes on the mock, also after a reload)
 - [x] "Use this for a real deal" link from every result
+- [x] Result as a picture, and chats that survive a reload (checked on the mock)
+- [x] Echo's leak rate on the traction page, counted by our server
+- [x] Stop switches for credits, chat and challenge that work without a restart
 
 **Gate:** a new user finishes the challenge on mobile, and it appears correctly on the traction page.
 
@@ -82,7 +91,7 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 
 - [ ] Publish the launch post and tell the Telegram group
 - [ ] Sit with at least five pairs, live or by message
-- [ ] Log every drop-off with a reason
+- [ ] Log every drop-off with a reason (guests can now pick one on the invite page; `npm run feedback` counts them)
 - [ ] Feature freeze: Thu 09:00
 - [ ] Collect quotes with written permission
 - [ ] Export proof and compare it with the traction page
@@ -97,9 +106,15 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 ## Phase 5: Learn (weeks 1–2)
 
 - [ ] Ten user interviews
-- [ ] Reveal the season seed and publish a verifier (code ready: `t3:season` publishes the earlier seeds, `verify-floor` checks a floor)
+- [ ] Reveal the season seed and publish a verifier (code ready: `t3:season` publishes the earlier seeds; `verify-floor` and the page `/verify` check a floor)
 - [ ] Fix the largest drop-off
-- [x] Turkish version: follows the browser language, with a switch in the header; amounts are read as `1.250,50`. Built early at the owner's request, 22 Dec. Not yet read by a second Turkish speaker
+- [x] ~~Turkish version~~ Removed at the owner's request, 23 Dec. It followed the browser language, with a switch in the header; amounts are read as `1.250,50`. Built early at the owner's request, 22 Dec. Not yet read by a second Turkish speaker
+- [x] Twelve languages besides English with a picker in the footer, Arabic right to left, and a new look (a contract with the prices blacked out; green only for a deal). Asked for by the owner, 23 Dec. Checked in Chromium at 320 to 1440 px with made-up room data, not on testnet. The translations are machine-made and no native speaker has read them
+- [x] Sign-in page, and sign-in before the form when opening a room (links with terms filled in, and invites, still show the terms first). Also fixed: signed-in state survives a reload, terms are shown again before a room is opened, no "join" offer without the invite, the creator is not greeted as the guest, a closed challenge says so before sign-in, a new code can be sent. Checked in Chromium with a stand-in session, 23 Dec; a real email code is still untried
+- [x] Second scan, 23 Dec: the price filter for titles and chat now knows the money and number words of all 13 languages (before, "5 mil" or "5万" got through); an invite to a full or expired room says so before sign-in; a sign-in that runs out brings the sign-in form back on every page; Echo leaks written in Arabic or Hindi digits are counted
+- [x] Sign-in page redesigned, 23 Dec: form beside what happens to the email and the number, a larger code field, a wait before a new code. Also fixed: "Sign in" in the header returns to the page it was pressed on; a second person can join on the creator's device; a broker failure is no longer shown as "you are not in this room"; a sign-out that didn't reach our server says so; changing account in one tab ends the old account in the others; a limit on codes says how long to wait. Checked in Chromium, 320 to 1440 px, with a stand-in for Terminal 3's client and the broker; a real email code is still untried
+- [x] Fault pass, 23 Dec: old records are deleted hourly by the public server too, not only by the worker, and leave no trace in the database files; a daily backup, seven kept; server and worker can start at the same moment; a request for extra credits is refused at once while `SPONSOR_TOPUP_BASE_UNITS` is 0, instead of a 90-second wait; after an update a browser no longer opens an old page that names missing files; a fault in one page shows a message, not a blank screen; an ended secure session brings the sign-in form back in place (the node's real wording for this is not known, so it is checked with a stand-in only)
+- [x] Ready to run, 23 Dec: starting and extra credits switched on in `.env` (600 and 300, 12 new accounts a day), server and worker ran together on testnet, a clean copy installs, tests and builds, submission text and video script are in `docs/submission.md`. No real transfer to a user yet
 - [ ] Decide on one segment
 
 ## Phase 6: Retain (weeks 3–8)

@@ -3,9 +3,8 @@ import { errorCode, parseMinor, type Extra, type Role, type RoomStatus } from "@
 import { explain } from "../copy";
 import { lang, money, t } from "../i18n";
 import { perUnit } from "../terms";
-import { WaxSeal } from "../ui/Slips";
 import { call, randomHex } from "./contract";
-import type { Session } from "./session";
+import { ensureStep, type Session } from "./session";
 
 const DAY_MS = 86_400_000;
 type ExtraLimits = Partial<Record<Extra, number>>;
@@ -45,7 +44,7 @@ function NumberForm(props: {
     if (!field || busy) return;
     const minor = parseMinor(field.value, props.currency, lang());
     if (minor === null) {
-      setProblem(t("Enter one amount in {currency}, such as {example}.", { currency: props.currency, example: money(125000, props.currency).replace(/[^\d.,]/g, "") }));
+      setProblem(t("Enter one amount in {currency}, such as {example}.", { currency: props.currency, example: money(125000, props.currency).replace(/^[^\d]+|[^\d]+$/g, "") }));
       return;
     }
     const form = field.form!;
@@ -92,8 +91,8 @@ function NumberForm(props: {
         </div>
       ))}
       <p className="problem" id={`${id}-problem`} role="alert">{problem}</p>
-      <button className="press" disabled={busy}>
-        <WaxSeal small /> {busy ? t("Sealing…") : props.button}
+      <button disabled={busy}>
+        {busy ? t("Sealing…") : props.button}
       </button>
     </form>
   );
@@ -110,6 +109,7 @@ export function SealForm(props: { session: Session; roomId: string; status: Room
       button={t("Seal my number")}
       extras={{ role: status.role, list: status.extras }}
       onNumber={async (amount, extras) => {
+        await ensureStep(session);
         await call(session, "seal", { room_id: roomId, round: status.round, amount, ...extras, nonce: randomHex(32) });
         return props.onSealed;
       }}

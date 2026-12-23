@@ -8,7 +8,7 @@ import { revealSeed, seedHash } from "../../scripts/challenge-floor.js";
 import { createApp } from "../src/app.js";
 import { openDb, type Db } from "../src/db.js";
 import { creditsGiven } from "../src/jobs.js";
-import { deliverWebhooks, sign, webhookUrl } from "../src/webhooks.js";
+import { deliverWebhooks, pingWebhook, sign, webhookUrl } from "../src/webhooks.js";
 
 const [ALICE, BOB] = ["a", "b"].map((c) => `did:t3n:${c.repeat(40)}`) as [string, string];
 const ROOM = "ab".repeat(16);
@@ -111,17 +111,17 @@ describe("funnel", () => {
   it("counts each step once, and leaves out test accounts", async () => {
     await open();
     await send(`/rooms/${ROOM}`, as("ca"));
-    expect(db.funnel(new Set())).toEqual({ opened: 0, joined: 0, sealed: 0, answered: 0 });
+    expect(db.funnel(new Set())).toEqual({ opened: 0, signed_in: 0, joined: 0, sealed: 0, answered: 0 });
     await send(`/rooms/${ROOM}`, {});
     await send(`/rooms/${ROOM}`, {});
-    expect(db.funnel(new Set())).toEqual({ opened: 1, joined: 0, sealed: 0, answered: 0 });
+    expect(db.funnel(new Set())).toEqual({ opened: 1, signed_in: 0, joined: 0, sealed: 0, answered: 0 });
     await send(`/rooms/${ROOM}/nudge`, as("cb"), {});
-    expect(db.funnel(new Set())).toEqual({ opened: 1, joined: 1, sealed: 0, answered: 0 });
+    expect(db.funnel(new Set())).toEqual({ opened: 1, signed_in: 1, joined: 1, sealed: 0, answered: 0 });
     now = { ...now, sealed: { you: false, them: true } };
     await send(`/rooms/${ROOM}/nudge`, as("cb"), {});
-    expect(db.funnel(new Set())).toEqual({ opened: 1, joined: 1, sealed: 1, answered: 0 });
+    expect(db.funnel(new Set())).toEqual({ opened: 1, signed_in: 1, joined: 1, sealed: 1, answered: 0 });
     await settle();
-    expect(db.funnel(new Set())).toEqual({ opened: 1, joined: 1, sealed: 1, answered: 1 });
+    expect(db.funnel(new Set())).toEqual({ opened: 1, signed_in: 1, joined: 1, sealed: 1, answered: 1 });
     expect(db.funnel(new Set([BOB])).opened).toBe(0);
   });
 });
@@ -159,4 +159,21 @@ it("opens a database made before the newer room columns", () => {
     expect(again.room(ROOM)).toMatchObject({ title: "Old", extras: [], platform_id: null });
     again.close();
   }
+});
+
+it("gives a platform a new key and ends the old one", async () => {
+  await open({ id: shop.id });
+  const next = db.rotatePlatformKey(shop.id)!;
+  expect((await send("/platform/rooms", key(shop.key))).status).toBe(401);
+  expect((await send("/platform/rooms", key(next))).body.rooms).toMatchObject([{ room_id: ROOM, state: "joined" }]);
+  expect(db.rotatePlatformKey("0".repeat(16))).toBeNull();
+});
+it("sends a signed test event, and says so when it fails", async () => {
+  const got = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }));
+  expect(await pingWebhook("https://shop.example/hook", shop.secret, got, 5000)).toBe(true);
+  const { headers, body } = got.mock.calls[0]![1] as { headers: Record<string, string>; body: string };
+  expect(body).toBe('{"event":"ping"}');
+  expect(headers["peitho-signature"]).toBe(sign(shop.secret, 5, body));
+  expect(await pingWebhook("https://shop.example/hook", shop.secret, async () => new Response(null, { status: 500 }))).toBe(false);
+  expect(await pingWebhook("https://shop.example/hook", shop.secret, async () => Promise.reject(new Error("down")))).toBe(false);
 });

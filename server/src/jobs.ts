@@ -30,6 +30,17 @@ export async function sponsor(
   }
 }
 
+/** Sends extra credits once. Like the first ones, a transfer that may have gone through is never repeated. */
+export async function topUp(db: Db, client: Pick<T3nClient, "fundAgent">, job: { id: number; did: string }, amount: number): Promise<void> {
+  db.setTopup(job.id, "funding");
+  try {
+    await client.fundAgent(job.did, amount, { note: CREDIT_NOTE });
+    db.setTopup(job.id, "done");
+  } catch {
+    console.error("An extra credit transfer did not confirm. Check it by hand; it is not retried.");
+  }
+}
+
 /** Reads every page. Short pages are normal; only a null `next_seq` ends the log. */
 export async function readLog(client: Pick<T3nClient, "getActivityLog">, contract: string): Promise<ActivityEntry[]> {
   const all: ActivityEntry[] = [];

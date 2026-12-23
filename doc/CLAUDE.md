@@ -20,7 +20,7 @@ Read before working:
 2. **The agent never gets `seal` or `withdraw`.** Do not grant them, and keep the contract's `is_delegated()` refusal too.
 3. **The contract imports no HTTP interface.**
 4. **Never return, log or label a limit, nonce, invite secret or season seed.** This includes error text and the `custom` field.
-5. **Never use `unsafe_trust_server`** outside a local mock.
+5. **Never use `unsafe_trust_server`**.
 6. **Never compute a midpoint price.** It reveals the other side's limit.
 7. **Never create fake traction.** No scripted DIDs or call loops against the live contract. Test DIDs go in the exclusion list.
 8. **Never commit secrets.** T3 keys and agent keys are shown once; ask the user to store them.
@@ -56,19 +56,18 @@ docs/            Measurements and proof
 
 ## Commands
 
-`dev` uses the real testnet through the proxy. `dev:mock` needs no key or network: it runs the real contract rules in a local process, with **no encryption or attestation**, so it proves nothing about secrecy on T3N.
+`dev` uses the real testnet through the proxy.
 
 ```bash
 npm run dev               # web and server, testnet
-npm run dev:mock          # web and server, local stand-in for T3N
 npm test                  # server, shared rules, MCP
-npm run test:e2e          # two people in Chromium and WebKit, on the mock
 npm run typecheck
 npm run contract:test
 npm run contract:build    # cargo build --release --target wasm32-wasip2
 npm run worker            # sponsorship and traction; the only service with T3N_API_KEY
 npm run t3:setup          # org and agent; --fund and --register spend credits
 npm run t3:smoke          # two-party flow and refusals on testnet, test DIDs
+npm run t3:deal           # a whole deal through the real pages; about 900 credits plus the broker's
 npm run t3:season -- 1    # open a challenge season, record its seed hash
 npm run t3:proof          # activity log and signed usage report to proof/
 npm run t3:fund -- <did>  # add a tester to the organisation and fund them
@@ -77,6 +76,9 @@ npm run check:browser     # Chromium and WebKit against testnet
 npm run check:secrets
 npm run cli -- open --role seller   # local client, no web page
 npm run platform -- list  # platform keys: add, list, remove
+npm run switch -- chat off  # stop or start sponsor, chat or challenge while live
+npm run feedback          # where guests stop, and why
+npm run backup            # database copy without chats, sessions or titles
 npm run mcp               # MCP server; PEITHO_URL sets the app address
 ```
 
@@ -102,6 +104,7 @@ Checked 22 Dec 2026 against the docs and SDK 5.49.0 types.
 - The docs say a failed contract call still costs credits. A `status` refused by our contract cost 0 on 23 Dec 2026.
 - Calls cost about 10 credits plus 60 for each storage operation: `status` 70, `open-room` 130, `seal` 190, a grant 190. One side of a room needs about 510.
 - The node removes our `T3N_ERROR[code]` marker from the text and sends `reason: "contract:<code>"`. Use `errorCode(e)`, never the message.
+- A refusal for want of credits has `reason: "insufficient_credit"`; an agent without a grant gets `member_delegation_not_found` in the error text.
 - A key-based DID without a verified email cannot join an organisation or be funded. Use an organisation agent as a test party.
 - The top-level `custom` field in a response is removed and stored as audit labels.
 - A caller in more than one organisation cannot read the activity log. Keep the admin in exactly one.

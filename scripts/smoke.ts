@@ -66,7 +66,9 @@ const agentCannotWrite = async (room: string) => {
         return res;
       },
     }).then(() => true, () => false);
-    check(`agent cannot ${name}`, !allowed && body.includes("function_not_delegated"));
+    // Without any grant the refusal proves nothing about this function.
+    const noGrant = !allowed && body.includes("member_delegation_not_found");
+    check(`agent cannot ${name}${noGrant ? " (not tested: the admin has given the broker no permission; allow it first)" : ""}`, !allowed && body.includes("function_not_delegated"));
   }
 };
 const must = async <T>(name: string, step: () => Promise<T>): Promise<void> => {

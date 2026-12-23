@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Traction } from "@peitho/shared";
 import { api } from "../api";
 import { explain } from "../copy";
-import { lang, t } from "../i18n";
+import { locale, t } from "../i18n";
 
 export function TractionPage() {
   const [counts, setCounts] = useState<Traction | null>(null);
@@ -18,6 +18,7 @@ export function TractionPage() {
         [t("Accounts that sealed a number"), counts.deal_dids, t("In deal rooms.")],
         [t("Accounts that played the challenge"), counts.challenge_dids, ""],
         [t("Challenge tries"), counts.challenge_attempts, t("At most one a day for each account.")],
+        [t("Tries where Echo gave away her exact floor"), counts.echo_leaks, t("Out of {n} finished tries that wrote to her. Our own count.", { n: counts.echo_tries.toLocaleString(locale()) })],
         [t("All accounts"), counts.human_dids, t("Each counted once, even if it did both.")],
         [t("Starting credits given"), counts.credits_given / 1_000_000, t("From Terminal 3's transfer record.")],
         [t("Team and test accounts left out"), counts.excluded_dids, t("Not in any number above.")],
@@ -27,6 +28,7 @@ export function TractionPage() {
   const steps: [string, number][] = counts
     ? [
         [t("Invite opened"), counts.funnel.opened],
+        [t("Second person signed in"), counts.funnel.signed_in],
         [t("Second person joined"), counts.funnel.joined],
         [t("Second person sealed"), counts.funnel.sealed],
         [t("Answer came back"), counts.funnel.answered],
@@ -42,15 +44,15 @@ export function TractionPage() {
         <>
           <dl className="counts">
             {rows.map(([name, value, meaning]) => (
-              <div key={name}><dt>{name}{meaning && <span>{meaning}</span>}</dt><dd>{value.toLocaleString(lang())}</dd></div>
+              <div key={name}><dt>{name}{meaning && <span>{meaning}</span>}</dt><dd>{value.toLocaleString(locale())}</dd></div>
             ))}
           </dl>
           <h2>{t("How far rooms get")}</h2>
           <p>{t("Counted by our own server for the last 30 days, one per room. No names, addresses or numbers.")}</p>
           <dl className="counts">
-            {steps.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value.toLocaleString(lang())}</dd></div>)}
+            {steps.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value.toLocaleString(locale())}</dd></div>)}
           </dl>
-          <p className="hint">{t("Updated")} {new Date(counts.updated_at).toLocaleString(lang())}</p>
+          <p className="hint">{t("Updated")} {new Date(counts.updated_at).toLocaleString(locale())}</p>
         </>
       ))}
     </section>

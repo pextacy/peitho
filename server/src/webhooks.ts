@@ -16,6 +16,23 @@ export function webhookUrl(text: string): string {
   return url.href;
 }
 
+async function post(url: string, secret: string, body: string, now: number, fetchImpl: FetchImpl): Promise<boolean> {
+  const timestamp = Math.floor(now / 1000);
+  const res = await fetchImpl(url, {
+    method: "POST",
+    redirect: "error",
+    headers: { "content-type": "application/json", "peitho-timestamp": String(timestamp), "peitho-signature": sign(secret, timestamp, body) },
+    body,
+    signal: AbortSignal.timeout(10_000),
+  });
+  await res.body?.cancel();
+  return res.ok;
+}
+
+/** A signed test event, so a platform can check its receiver before a real answer. */
+export const pingWebhook = (url: string, secret: string, fetchImpl: FetchImpl = fetch, now = Date.now()) =>
+  post(url, secret, JSON.stringify({ event: "ping" }), now, fetchImpl).catch(() => false);
+
 /** Sends what is due. The body holds the answer both sides already see; the contract never gives us a limit. */
 export async function deliverWebhooks(db: Db, fetchImpl: FetchImpl = fetch, now = Date.now()): Promise<void> {
   await Promise.all(
@@ -28,20 +45,11 @@ export async function deliverWebhooks(db: Db, fetchImpl: FetchImpl = fetch, now 
         unit: d.unit,
         result: { round: d.round, overlap: d.overlap === 1, price: d.price },
       });
-      const timestamp = Math.floor(now / 1000);
       // Claimed first, so a slow receiver is not sent the same event by the next pass.
       const wait = WAITS[d.tries];
       db.deliveryTried(d, wait === undefined ? null : now + wait * 1000);
       try {
-        const res = await fetchImpl(d.webhook_url, {
-          method: "POST",
-          redirect: "error",
-          headers: { "content-type": "application/json", "peitho-timestamp": String(timestamp), "peitho-signature": sign(d.webhook_secret, timestamp, body) },
-          body,
-          signal: AbortSignal.timeout(10_000),
-        });
-        await res.body?.cancel();
-        if (res.ok) db.deliveryDone(d);
+        if (await post(d.webhook_url, d.webhook_secret, body, now, fetchImpl)) db.deliveryDone(d);
       } catch {
         // Tried again later.
       }

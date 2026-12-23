@@ -1,45 +1,37 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 
-/** The wax seal, stamped with a capital pi for Peitho. */
-export function WaxSeal({ small = false }: { small?: boolean }) {
-  return (
-    <svg className={small ? "wax small" : "wax"} viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M33 3c7-1 10 4 15 7s11 5 12 12-2 10-2 16 1 12-5 16-10 3-15 5-10 4-16 1-6-6-11-10S2 44 3 36s5-9 6-15S11 9 18 7s8-3 15-4Z" />
-      <circle cx="32" cy="32" r="20" />
-      <text x="32" y="41" textAnchor="middle">Π</text>
-    </svg>
-  );
-}
-
 export type SlipState = "empty" | "sealed" | "deleted";
 export const WORDS: Record<SlipState, string> = { empty: "Not sealed yet", sealed: "Sealed", deleted: "Deleted" };
 
-function Slip({ who, detail, state }: { who: string; detail: string; state: SlipState }) {
+interface Side {
+  who: string;
+  detail: string;
+  state: SlipState;
+}
+
+function Slip({ who, detail, state }: Side) {
   return (
-    <div className={`slip ${state}`}>
-      <strong>{who}</strong>
-      <span>{detail}</span>
-      <div className="slip-mark">{state === "sealed" && <WaxSeal />}</div>
-      <em>{t(WORDS[state])}</em>
+    <div className="slip">
+      <div>
+        <strong>{who}</strong>
+        <span>{detail}</span>
+      </div>
+      <div className="slip-state">
+        {state === "sealed" && <i className="bar" aria-hidden="true" />}
+        <em>{t(WORDS[state])}</em>
+      </div>
     </div>
   );
 }
 
-/** Two sealed slips and the one answer between them. */
-export function Slips(props: {
-  left: { who: string; detail: string; state: SlipState };
-  right: { who: string; detail: string; state: SlipState };
-  answer?: "overlap" | "apart" | undefined;
-  children?: ReactNode;
-}) {
+/** Both sides and the one answer. A sealed number is a black bar, the same width for everyone, so it hints at nothing. */
+export function Slips(props: { you: Side; them: Side; answer?: "overlap" | "apart" | undefined; children?: ReactNode }) {
   return (
     <div className="table">
-      <Slip {...props.left} />
-      <Slip {...props.right} />
-      <div className={`answer ${props.answer ?? "waiting"}`} role="status">
-        {props.children}
-      </div>
+      <Slip {...props.you} />
+      <Slip {...props.them} />
+      <div className={`answer ${props.answer ?? "waiting"}`} role="status">{props.children}</div>
     </div>
   );
 }

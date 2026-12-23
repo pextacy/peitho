@@ -48,19 +48,21 @@ Authorization: Bearer {code}
 - Errors are `{ "error": "bad_code" }` (403), `room_not_found` (404), `slow_down` (429, over 30 reads a minute from one address) and `broker_failed` (502). Poll every 10 seconds or slower.
 - A new code replaces the old one.
 
-Call it from your server: the API sends no CORS headers. The MCP server (`npm run mcp`) wraps sections 1 and 2.
+Call it from your server: the API sends no CORS headers. The MCP server (`npm run mcp`) wraps sections 1 and 2, including rate links.
 
 ## 3. Platform keys
 
-The operator makes one on the server: `npm run platform -- add "Name" https://your-webhook`. It prints a public ID, a secret key and a webhook secret. `list` and `remove <id>` manage them.
+The operator makes one on the server: `npm run platform -- add "Name" https://your-webhook`. It prints a public ID, a secret key and a webhook secret. `list` and `remove <id>` manage them, `rotate <id>` replaces a key, and `test <id>` sends a signed `{ "event": "ping" }` to the webhook.
 
 Add `platform=<id>&ref=<your label>` to the link. Before anyone signs in or seals, the page names you and says you can read the room's status and answer. Your key reads only rooms opened that way.
 
 ```
-GET /api/platform/rooms?ref=order-7      up to 100 rooms, newest first
+GET /api/platform/rooms?ref=order-7      up to 100 rooms, newest first: room_id, ref, state, created_at
 GET /api/platform/rooms/{room_id}        same fields as section 2, plus room_id and ref
 Authorization: Bearer pk_...
 ```
+
+`state` in the list is the last one our server saw, and costs nothing to read. Read the single room for the current one. The person who opened a room can delete it, and then it is gone from both calls.
 
 A wrong or removed key gets `bad_key` (401). A room that isn't yours gets `room_not_found` (404). The limit is 120 calls a minute.
 

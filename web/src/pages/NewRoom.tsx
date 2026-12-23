@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { EXTRAS, MODES, ROLES, UNITS, currencies, decimals, mentionsAmount, parseMinor, type Extra, type Mode, type Role, type Unit } from "@peitho/shared";
+import { EXTRAS, MODES, ROLES, UNITS, currencies, mentionsAmount, parseMinor, separators, type Extra, type Mode, type Role, type Unit } from "@peitho/shared";
 import { api } from "../api";
 import { explain } from "../copy";
 import { lang, t } from "../i18n";
-import { saveInvite } from "../invites";
+import { markOwn, saveInvite } from "../invites";
 import { navigate } from "../router";
 import { grantBroker, openRoom } from "../t3n/contract";
 import { ROOM_COST, ensureCredits, useSession } from "../t3n/session";
-import { extraName, perUnit } from "../terms";
+import { extraName, perUnit, termsLink } from "../terms";
 import { Action, Share } from "../ui/Action";
 import { SignIn } from "../ui/SignIn";
+import { SignInScreen } from "../ui/SignInScreen";
+import { Terms } from "../ui/Terms";
 
 const pick = <T extends string>(all: readonly T[], value: string | null, fallback: T): T =>
   all.find((v) => v === value) ?? fallback;
-
-/** Minor units to "50" or "12.5"; links always use a dot. */
-const plainStep = (minor: number, currency: string) => String(minor / 10 ** decimals(currency));
 
 export function NewRoom() {
   // An AI assistant can link here with the terms filled in. See scripts/mcp.ts.
@@ -26,7 +25,7 @@ export function NewRoom() {
   const [currency, setCurrency] = useState(pick(currencies, start.get("currency"), "USD"));
   const [unit, setUnit] = useState<Unit>(pick(UNITS, start.get("unit"), "total"));
   const [mode, setMode] = useState<Mode>(pick(MODES, start.get("mode"), "signal"));
-  const [step, setStep] = useState(() => (lang() === "tr" ? (start.get("step") ?? "50").replace(".", ",") : (start.get("step") ?? "50")));
+  const [step, setStep] = useState(() => (start.get("step") ?? "50").replace(".", separators(lang()).decimal));
   const [extras, setExtras] = useState<Extra[]>(() => {
     const asked = (start.get("also") ?? "").split(",");
     return EXTRAS.filter((e) => asked.includes(e));
@@ -59,10 +58,10 @@ export function NewRoom() {
   /** The visitor gets the other side. The link carries terms only, never a limit. */
   function makeRateLink() {
     if (!termsOk()) return;
-    const terms = new URLSearchParams({ rate: "1", role: role === "seller" ? "buyer" : "seller", title: title.trim(), currency, unit, mode });
-    if (extras.length) terms.set("also", extras.join(","));
-    if (mode === "fair_draw") terms.set("step", plainStep(parseMinor(step, currency, lang())!, currency));
-    setRateLink(`${location.origin}/new?${terms}`);
+    setRateLink(location.origin + termsLink({
+      rate: true, role: role === "seller" ? "buyer" : "seller", title: title.trim(), currency, unit, mode, extras,
+      step: mode === "fair_draw" ? parseMinor(step, currency, lang())! : 1,
+    }));
   }
 
   async function open() {
@@ -72,6 +71,7 @@ export function NewRoom() {
     const room = opened ?? (await openRoom(session, { role, currency, unit, mode, extras, step: mode === "fair_draw" ? parseMinor(step, currency, lang())! : 1 }));
     setOpened(room);
     saveInvite(room.roomId, room.inviteSecret);
+    markOwn(room.roomId);
     await grantBroker(session);
     await api("/rooms", {
       room_id: room.roomId, title: title.trim(),
@@ -81,10 +81,15 @@ export function NewRoom() {
     navigate(`/room/${room.roomId}`);
   }
 
+  // Someone who arrives with terms filled in sees them first. Anyone else would only lose a form they typed.
+  if (!session && !ready && !start.has("title")) return <SignInScreen why={t("You need an account so only you can seal your side.")} />;
+
   if (ready) {
     return (
       <section>
         <h1>{title}</h1>
+        <p><strong>{role === "seller" ? t("You're selling") : t("You're buying")}</strong></p>
+        <Terms terms={{ currency, unit, mode, extras, step: mode === "fair_draw" ? parseMinor(step, currency, lang()) ?? 1 : 1 }} />
         {!session ? (
           <SignIn why={t("You need an account so only you can seal your side.")} />
         ) : (
@@ -92,7 +97,7 @@ export function NewRoom() {
             <h2>{t("Let the broker check for a match")}</h2>
             <p>{t("It can ask the enclave whether your ranges overlap, for 14 days. It cannot see your number, seal one or change one.")}</p>
             {platform && <p className="note">{t("{name} sent you here. It can read this room's status and answer. It never sees your number.", { name: platform })}</p>}
-            <Action run={open} busy={t("Opening the room…")}>{t("Allow and open the room")}</Action>
+            <Action run={open} busy={t("Opening the room…")} slow={t("The first time can take a minute or two. Keep this page open.")}>{t("Allow and open the room")}</Action>
           </>
         )}
         {!opened && <button type="button" className="quiet" onClick={() => setReady(false)}>{t("Change the terms")}</button>}
@@ -123,7 +128,8 @@ export function NewRoom() {
           <div>
             <label htmlFor="currency">{t("Currency")}</label>
             <select id="currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {currencies.map((c) => <option key={c}>{c}</option>)}
+              {/* TRY is not offered, but a link that already names it must keep it. */}
+              {currencies.filter((c) => c !== "TRY" || c === currency).map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
           <div>

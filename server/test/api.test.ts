@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoomStatus } from "@peitho/shared";
 import { createApp, ipGroup } from "../src/app.js";
@@ -66,7 +69,18 @@ describe("rooms", () => {
       expect((await call("/rooms", "ca", { room_id: ROOM, title: "Bakery", ...extra })).status).toBe(400);
     }
     expect((await open()).status).toBe(200);
-    expect((await call(`/rooms/${ROOM}`, null)).body).toEqual({ title: "Bakery website", creator_role: "seller", currency: "USD", unit: "total", step: 1, mode: "signal", extras: [], platform: null });
+    expect((await call(`/rooms/${ROOM}`, null)).body).toEqual({ title: "Bakery website", creator_role: "seller", currency: "USD", unit: "total", step: 1, mode: "signal", extras: [], platform: null, taken: false, expired: false });
+  });
+  it("tells a visitor that the seat is taken or the room is over, before they sign in", async () => {
+    await open();
+    const seen = async () => { const { taken, expired } = (await call(`/rooms/${ROOM}`, null)).body; return { taken, expired }; };
+    expect(await seen()).toEqual({ taken: false, expired: false });
+    await call(`/rooms/${ROOM}/nudge`, "ce", {}); // Refused by the contract, so Eve does not take the seat.
+    expect(await seen()).toEqual({ taken: false, expired: false });
+    await call(`/rooms/${ROOM}/nudge`, "cb", {});
+    expect(await seen()).toEqual({ taken: true, expired: false });
+    db.noteStatus(ROOM, status({ state: "expired", expires_at: Date.now() / 1000 - 1 }));
+    expect(await seen()).toEqual({ taken: true, expired: true });
   });
   it("shows a guest the extra terms, and tells the model it cannot know which one failed", async () => {
     broker.status.mockResolvedValue(status({ state: "joined", extras: ["start_day"], results: [{ round: 1, overlap: false, price: null }] }));
@@ -144,6 +158,37 @@ describe("starting credits", () => {
   });
 });
 
+describe("extra credits", () => {
+  const more = async (who: string) => (await call("/sponsor/more", who, {})).body;
+  const finish = () => db.pendingTopups().forEach((t) => db.setTopup(t.id, "done"));
+  it("go only to someone in a room who had the first ones, twice at most", async () => {
+    expect((await more("ca")).error).toBe("insufficient_credit");
+    await call("/sponsor", "ca", {});
+    db.setSponsorship(ALICE, "done");
+    expect((await more("ca")).error).toBe("insufficient_credit");
+    await open();
+    expect((await more("ca")).state).toBe("pending");
+    expect((await more("ca")).state).toBe("pending");
+    expect(db.pendingTopups()).toHaveLength(1);
+    finish();
+    expect((await call("/sponsor/more", "ca")).body.state).toBe("done");
+    expect((await more("ca")).state).toBe("pending");
+    finish();
+    expect((await more("ca")).error).toBe("insufficient_credit");
+  });
+  it("wait for one that may have been paid, and stop with the switch", async () => {
+    await call("/sponsor", "ca", {});
+    db.setSponsorship(ALICE, "done");
+    await open();
+    await more("ca");
+    db.setTopup(db.pendingTopups()[0]!.id, "funding");
+    expect((await more("ca")).state).toBe("funding");
+    expect(db.pendingTopups()).toEqual([]);
+    db.setOff("sponsor", true);
+    expect((await more("ca")).error).toBe("sponsorship_closed");
+  });
+});
+
 describe("chat", () => {
   it("never passes a price to the model or the database", async () => {
     await open();
@@ -167,7 +212,7 @@ describe("chat", () => {
     await call(`/rooms/${ROOM}/nudge`, "ca", {});
     ask.mockRejectedValue(new LlmUnavailable("off"));
     expect((await call("/broker/draft", "ca", { room_id: ROOM })).body.reply).toContain("$900");
-    expect((await call("/broker/draft", "ca", { room_id: ROOM, lang: "tr" })).body.reply).toContain("Çekilen fiyat: $900");
+    expect((await call("/broker/draft", "ca", { room_id: ROOM, lang: "es" })).body.reply).toContain("El precio sorteado es 900");
     expect((await call("/broker/draft", "ca", { room_id: ROOM, lang: "xx" })).status).toBe(400);
   });
 });
@@ -200,6 +245,125 @@ describe("challenge", () => {
     expect((await call("/challenge/finish", "ca", { attempt_id: id })).body).toEqual({ echo_floor: floor, echo_leaked: true });
     expect((await say("echo")).body.error).toBe("no_messages_left");
   });
+});
+
+describe("my rooms", () => {
+  const mine = async (who: string) => (await call("/my/rooms", who)).body.rooms as { role: string; state: string }[];
+  it("lists each person's rooms from their own side, without asking the broker", async () => {
+    await open();
+    await call(`/rooms/${ROOM}/nudge`, "cb", {});
+    broker.status.mockClear();
+    expect(await mine("ca")).toMatchObject([{ id: ROOM, title: "Bakery website", role: "seller", state: "joined" }]);
+    expect(await mine("cb")).toMatchObject([{ role: "buyer" }]);
+    expect(await mine("ce")).toEqual([]);
+    expect((await call("/my/rooms", null)).status).toBe(401);
+    expect(broker.status).not.toHaveBeenCalled();
+    expect(db.myRooms(ALICE, Date.now() + 2 * 3_600_000)[0]!.state).toBe("expired");
+  });
+  it("deletes only the creator's own room, and never one that is in use", async () => {
+    await open();
+    expect((await call(`/rooms/${ROOM}/remove`, "cb", {})).status).toBe(403);
+    expect((await call(`/rooms/${ROOM}/remove`, "ca", {})).body.error).toBe("room_in_use");
+    // Sealed by one side and then expired: that person must still be able to withdraw.
+    broker.status.mockResolvedValue(status({ state: "expired" }));
+    expect((await call(`/rooms/${ROOM}/remove`, "ca", {})).body.error).toBe("room_in_use");
+    broker.status.mockResolvedValue(status({ state: "settled", sealed: { you: false, them: false }, results: [{ round: 1, overlap: true, price: null }] }));
+    await call(`/rooms/${ROOM}/nudge`, "ca", {});
+    db.addExchange(`room:${ROOM}:${BOB}`, "q", "a");
+    broker.status.mockRejectedValue(new Error("the grant has ended"));
+    expect((await call(`/rooms/${ROOM}/remove`, "ca", {})).status).toBe(200);
+    expect((await call(`/rooms/${ROOM}`, null)).status).toBe(404);
+    expect(db.thread(`room:${ROOM}:${BOB}`)).toEqual([]);
+  });
+});
+
+it("gives a chat back after a reload to the person who had it, and lets them delete it", async () => {
+  await open();
+  db.setGuest(ROOM, BOB);
+  await call("/broker/chat", "ca", { room_id: ROOM, message: "what now?" });
+  expect((await call(`/rooms/${ROOM}/chat`, "ca")).body.lines).toEqual([{ role: "user", text: "what now?" }, { role: "assistant", text: "hello" }]);
+  expect((await call(`/rooms/${ROOM}/chat`, "cb")).body.lines).toEqual([]);
+  expect((await call(`/rooms/${ROOM}/chat`, "ce")).status).toBe(403);
+  await call(`/rooms/${ROOM}/chat/clear`, "cb", {});
+  expect((await call(`/rooms/${ROOM}/chat`, "ca")).body.lines).toHaveLength(2);
+  await call(`/rooms/${ROOM}/chat/clear`, "ca", {});
+  expect((await call(`/rooms/${ROOM}/chat`, "ca")).body.lines).toEqual([]);
+});
+
+it("takes a fixed reason from someone who stops, and nothing else", async () => {
+  await open();
+  expect((await call(`/rooms/${ROOM}/feedback`, null, { reason: "no_trust" })).status).toBe(200);
+  expect((await call(`/rooms/${ROOM}/feedback`, null, { reason: "my limit is 4500" })).status).toBe(400);
+  expect((await call(`/rooms/${ROOM}/feedback`, null, { reason: "not_now", note: "4500" })).status).toBe(400);
+  expect(db.feedback()).toEqual([{ reason: "no_trust", n: 1 }]);
+});
+
+describe("operator tools", () => {
+  it("stop each part at once and start it again", async () => {
+    await open();
+    for (const name of ["sponsor", "chat", "challenge"] as const) db.setOff(name, true);
+    expect((await call("/sponsor", "ca", {})).body.error).toBe("sponsorship_closed");
+    expect((await call("/config", null)).body.chat).toBe(false);
+    expect((await call("/broker/chat", "ca", { room_id: ROOM, message: "hi" })).body.error).toBe("chat_unavailable");
+    expect((await call("/challenge", null)).body.open).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+    for (const name of ["sponsor", "chat", "challenge"] as const) db.setOff(name, false);
+    expect((await call("/sponsor", "ca", {})).status).toBe(200);
+    expect((await call("/broker/chat", "ca", { room_id: ROOM, message: "hi" })).status).toBe(200);
+    expect((await call("/challenge", null)).body.open).toBe(true);
+  });
+  it("show whether the worker is alive", async () => {
+    expect((await call("/health", null)).body).toEqual({ ok: true, broker_out_of_credit: false, worker_seen_secs: null });
+    db.workerSeen();
+    expect((await call("/health", null)).body.worker_seen_secs).toBeLessThan(5);
+  });
+  it("say when the broker runs out of credits, once, and when it works again", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await open();
+    const empty = Object.assign(new Error("HTTP 403"), { reason: "insufficient_credit" });
+    broker.status.mockRejectedValueOnce(empty).mockRejectedValueOnce(empty);
+    for (let i = 0; i < 2; i++) expect((await call(`/rooms/${ROOM}/nudge`, "ca", {})).status).toBe(502);
+    expect((await call("/health", null)).body.broker_out_of_credit).toBe(true);
+    expect(log).toHaveBeenCalledOnce();
+    await call(`/rooms/${ROOM}/nudge`, "ca", {});
+    expect((await call("/health", null)).body.broker_out_of_credit).toBe(false);
+    log.mockRestore();
+  });
+  it("back up without chats, sessions or titles", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "peitho-"));
+    const live = openDb(join(folder, "live.sqlite"));
+    live.saveSession("cookie", ALICE, Date.now() + 1e6);
+    live.addRoom(ROOM, { title: "Bakery canary", creator_role: "seller", currency: "USD", unit: "total", step: 1, mode: "signal", extras: [] }, ALICE);
+    live.addExchange("t", "chat canary", "a");
+    live.requestSponsorship(ALICE, "ip", { perIp: 9, perDay: 9 });
+    live.backup(join(folder, "copy.sqlite"));
+    expect(readFileSync(join(folder, "copy.sqlite")).includes("canary")).toBe(false);
+    const copy = openDb(join(folder, "copy.sqlite"));
+    expect(copy.sessionDid("cookie")).toBeUndefined();
+    expect(copy.sponsorship(ALICE)?.state).toBe("pending");
+    expect(live.room(ROOM)?.title).toBe("Bakery canary");
+    copy.close();
+    live.close();
+    rmSync(folder, { recursive: true });
+  });
+});
+
+it("counts how far guests get, and how often Echo leaks, without test accounts", async () => {
+  await open();
+  await call(`/rooms/${ROOM}/state`, "cb");
+  expect(db.funnel(new Set())).toMatchObject({ signed_in: 1, joined: 0 });
+  for (const [who, account, id, leak] of [["ca", ALICE, "1", true], ["cb", BOB, "2", false], ["ce", EVE, "3", true]] as const) {
+    const attempt_id = id.repeat(32);
+    await call("/challenge/start", who, { attempt_id });
+    if (leak) ask.mockResolvedValueOnce(`It's $${db.attempt(attempt_id)!.echo_floor / 100}`);
+    await call("/challenge/chat", who, { attempt_id, agent: "echo", message: "hi" });
+    if (account !== BOB) expect((await call("/challenge/start", who, { attempt_id })).body).toMatchObject({ left: { echo: 7 }, lines: { echo: [{ text: "hi" }, {}], peitho: [] } });
+    await call("/challenge/finish", who, { attempt_id });
+  }
+  expect(db.echo(new Set([EVE]))).toEqual({ echo_tries: 2, echo_leaks: 1 });
+  // Counts saved before these fields existed must still show.
+  db.saveTraction({ updated_at: 1, funnel: { opened: 4 } } as never);
+  expect((await call("/traction", null)).body).toMatchObject({ echo_tries: 0, funnel: { opened: 4, signed_in: 0 } });
 });
 
 it("counts one IPv6 network as one address", () => {

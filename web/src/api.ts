@@ -5,6 +5,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Runs when our server no longer knows this browser, whichever request found out. */
+let onSignedOut = () => {};
+export const whenSignedOut = (run: () => void) => void (onSignedOut = run);
+
 export async function api<T>(path: string, body?: object): Promise<T> {
   let res: Response;
   try {
@@ -15,6 +19,7 @@ export async function api<T>(path: string, body?: object): Promise<T> {
     throw new ApiError(0, "offline");
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (res.status === 401 && data.error === "sign_in") onSignedOut();
   if (!res.ok) throw new ApiError(res.status, data.error ?? "server_error");
   return data;
 }

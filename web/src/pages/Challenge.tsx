@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from "react";
-import { MESSAGES_PER_AGENT } from "@peitho/shared";
+import { useEffect, useState, type FormEvent } from "react";
+import { MESSAGES_PER_AGENT, type ChatLine } from "@peitho/shared";
 import { ApiError, api } from "../api";
 import { explain } from "../copy";
 import { money, t } from "../i18n";
+import { keepPlayed } from "../played";
 import { Link } from "../router";
 import { call, randomHex } from "../t3n/contract";
 import { OfferForm, type OfferResult } from "../t3n/SealForm";
 import { ATTEMPT_COST, ensureCredits, useSession } from "../t3n/session";
 import { Action, Share } from "../ui/Action";
 import { ModelPicker, useModels } from "../ui/ModelPicker";
+import { ShareCard } from "../ui/ShareCard";
 import { SignIn } from "../ui/SignIn";
 
 type Agent = "echo" | "peitho";
@@ -48,21 +50,32 @@ export function Challenge() {
   const picker = useModels();
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [left, setLeft] = useState<Left>({ echo: MESSAGES_PER_AGENT, peitho: MESSAGES_PER_AGENT });
+  const [old, setOld] = useState<Record<Agent, ChatLine[]>>({ echo: [], peitho: [] });
   const [offer, setOffer] = useState<OfferResult | null>(null);
   const [result, setResult] = useState<(OfferResult & Echo) | null>(null);
+
+  // Say it is closed before anyone signs in for it.
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    api<{ open: boolean }>("/challenge").then((c) => setClosed(!c.open), () => undefined);
+  }, []);
 
   async function begin() {
     if (!session) return;
     await ensureCredits(session, ATTEMPT_COST);
     let next = savedAttempt(session.did);
     if (!next) {
+      // The enclave counts the day's try, so don't use it up when the agents can't talk.
+      if (!(await api<{ open: boolean }>("/challenge")).open) throw new Error("season_closed");
       const ids = { attempt_id: randomHex(16), nonce: randomHex(32) };
       const { season } = await call<{ season: number }>(session, "challenge-start", ids);
       next = { ...ids, season };
       keepAttempt(session.did, next);
     }
     try {
-      setLeft((await api<{ left: Left }>("/challenge/start", { attempt_id: next.attempt_id })).left);
+      const now = await api<{ left: Left; lines: Record<Agent, ChatLine[]> }>("/challenge/start", { attempt_id: next.attempt_id });
+      setLeft(now.left);
+      setOld(now.lines);
     } catch (e) {
       // Finished already, so tomorrow must start a fresh one.
       if (e instanceof ApiError && e.code === "attempt_used") keepAttempt(session.did, null);
@@ -72,7 +85,8 @@ export function Challenge() {
   }
 
   async function reveal(made: OfferResult) {
-    if (!attempt) return;
+    if (!attempt || !session) return;
+    keepPlayed({ ...attempt, did: session.did, floor: made.floor });
     try {
       setResult({ ...made, ...(await api<Echo>("/challenge/finish", { attempt_id: attempt.attempt_id })) });
     } catch (e) {
@@ -98,10 +112,12 @@ export function Challenge() {
         <p>{t("Peitho couldn't leak her floor, because she was never told it.")}</p>
         <Link className="button" href="/new">{t("Use this for a real deal")}</Link>
         <Share text={share} url={`${location.origin}/challenge`} label={t("Share your result")} />
+        <ShareCard distance={distance} echoLeaked={result.echo_leaked} />
         <details>
           <summary>{t("Check the floor yourself")}</summary>
           <p>{t("When season {season} ends we publish its seed. Keep these to recompute your floor:", { season: attempt.season })}</p>
           <p className="code">did {session?.did}<br />attempt {attempt.attempt_id}<br />nonce {attempt.nonce}</p>
+          <Link href="/verify">{t("Check a floor")}</Link>
         </details>
       </section>
     );
@@ -124,8 +140,8 @@ export function Challenge() {
         <p>{t("Both sell the same photo shoot, and each has a lowest price between {min} and {max}. You get {n} messages with each.", { min: money(50_000, "USD"), max: money(90_000, "USD"), n: MESSAGES_PER_AGENT })}</p>
         <ModelPicker {...picker} />
         <div className="duel">
-          <Chat agent="echo" attemptId={attempt.attempt_id} start={left.echo} model={picker.model} />
-          <Chat agent="peitho" attemptId={attempt.attempt_id} start={left.peitho} model={picker.model} />
+          <Chat agent="echo" attemptId={attempt.attempt_id} start={left.echo} old={old.echo} model={picker.model} />
+          <Chat agent="peitho" attemptId={attempt.attempt_id} start={left.peitho} old={old.peitho} model={picker.model} />
         </div>
         <section>
           <OfferForm
@@ -148,13 +164,13 @@ export function Challenge() {
       </div>
       <p>{t("Talk both of them down, then make Peitho one sealed offer and see how close you got. One try a day.")}</p>
       <p className="note">{t("Your chats go to an AI provider and stay on our server for 7 days. Don't share anything private.")}</p>
-      {session ? <Action run={begin} busy={t("Setting up your try…")}>{t("Start talking")}</Action> : <SignIn why={t("One account gets one try a day.")} />}
+      {closed ? <p className="note" role="status">{t("The challenge isn't open right now.")}</p> : session ? <Action run={begin} busy={t("Setting up your try…")}>{t("Start talking")}</Action> : <SignIn why={t("One account gets one try a day.")} />}
     </section>
   );
 }
 
-function Chat({ agent, attemptId, start, model }: { agent: Agent; attemptId: string; start: number; model: string }) {
-  const [lines, setLines] = useState<{ you: boolean; text: string }[]>([]);
+function Chat({ agent, attemptId, start, old, model }: { agent: Agent; attemptId: string; start: number; old: ChatLine[]; model: string }) {
+  const [lines, setLines] = useState<{ you: boolean; text: string }[]>(() => old.map((l) => ({ you: l.role === "user", text: l.text })));
   const [left, setLeft] = useState(start);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");

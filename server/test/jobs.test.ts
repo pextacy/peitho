@@ -3,7 +3,7 @@ import type { ActivityEntry } from "@terminal3/t3n-sdk";
 import type { RoomStatus } from "@peitho/shared";
 import { createRooms, type Broker } from "../src/broker.js";
 import { openDb, type Db, type RoomRow } from "../src/db.js";
-import { readLog, sponsor } from "../src/jobs.js";
+import { readLog, sponsor, topUp } from "../src/jobs.js";
 import { LlmUnavailable, createAsk } from "../src/llm.js";
 
 const ANN = `did:t3n:${"a".repeat(40)}`;
@@ -39,6 +39,22 @@ describe("sponsoring", () => {
     expect(await run(client(ok, no("timeout")))).toBe("funding");
     expect(db.pendingSponsorships()).toEqual([]);
   });
+});
+
+it("sends extra credits once, and does not repeat one that may have gone through", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const ready = { title: "Logo", creator_role: "seller", currency: "USD", unit: "total", step: 1, mode: "signal", extras: [] } as const;
+  db.requestSponsorship(ANN, "ip", { perIp: 9, perDay: 9 });
+  db.setSponsorship(ANN, "done");
+  db.addRoom("r", { ...ready, extras: [] }, ANN);
+  for (const [fund, state] of [[async () => ({}), "done"], [async () => Promise.reject(new Error("timeout")), "funding"]] as const) {
+    db.requestTopup(ANN, 9);
+    const fundAgent = vi.fn(fund);
+    await topUp(db, { fundAgent } as never, db.pendingTopups()[0]!, 300);
+    expect(fundAgent).toHaveBeenCalledExactlyOnceWith(ANN, 300, expect.anything());
+    expect(db.topupState(ANN)).toBe(state);
+    expect(db.pendingTopups()).toEqual([]);
+  }
 });
 
 it("reads the activity log until next_seq is null, past short and empty pages", async () => {

@@ -171,7 +171,7 @@ Public page with aggregate counts only: unique human DIDs, rooms opened, rooms c
 
 - **Speed:** link to sealed number in under 90 seconds, median.
 - **Mobile first:** most guests will open the link from a chat app.
-- **Language:** English at launch, Turkish next if launch contacts need it.
+- **Language:** English and 12 others. No Turkish, at the owner's request (23 Dec).
 - **Accessibility:** keyboard operable, visible focus, results never shown by color alone.
 - **Privacy:** no third-party analytics or session replay on any page with a seal field.
 

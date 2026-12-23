@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { GuestToHostHandlers, T3nClient } from "@terminal3/t3n-sdk";
-import { api } from "../api";
+import { errorCode } from "@peitho/shared";
+import { api, whenSignedOut } from "../api";
 import { lang } from "../i18n";
 
 /** Our own origin. The server passes these bytes to the T3N node. */
@@ -14,16 +15,53 @@ export interface Session {
 }
 let current: Session | null = null;
 const listeners = new Set<() => void>();
+/** The public ID of whoever signed in here. The proof is a cookie this page can't read. */
+const SIGNED_IN = "peitho:signed-in";
+let signedIn = false;
+try {
+  signedIn = localStorage.getItem(SIGNED_IN) !== null;
+} catch {
+  // Private mode: a reload looks signed out.
+}
+function remember(did: string | null) {
+  signedIn = did !== null;
+  try {
+    if (did !== null) localStorage.setItem(SIGNED_IN, did);
+    else localStorage.removeItem(SIGNED_IN);
+  } catch {
+    // Known until the page is closed.
+  }
+}
 function set(session: Session | null) {
   current = session;
+  remember(session?.did ?? null);
   listeners.forEach((l) => l());
 }
+/** Tabs share one cookie. If another tab signs out or changes account, this one must not act for the old one. */
+globalThis.addEventListener?.("storage", (e) => {
+  if (e.key !== SIGNED_IN && e.key !== null) return;
+  const did = e.key === null ? null : e.newValue;
+  signedIn = did !== null;
+  if (current?.did !== did) current = null;
+  listeners.forEach((l) => l());
+});
 /** Kept in memory only. Reloading the page ends it. */
 export const useSession = () =>
   useSyncExternalStore(
     (l) => (listeners.add(l), () => void listeners.delete(l)),
     () => current,
   );
+
+/** True after a reload too, when rooms can be read but sealing needs a new secure session. */
+export const useSignedIn = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    () => signedIn,
+  );
+/** Our server no longer knows this browser, so the header must not say otherwise. */
+whenSignedOut(() => {
+  if (signedIn) set(null);
+});
 
 /**
  * Opens an encrypted session. `fetchTrustedManifest` throws if the node's signed
@@ -50,8 +88,32 @@ export const adopt = set;
 
 export async function signOut() {
   // The cookie goes first: pages load again when the session changes.
-  await api("/signout", {}).catch(() => undefined);
+  try {
+    await api("/signout", {});
+  } catch (e) {
+    // Only our server can remove the cookie, so don't say it is gone.
+    current = null;
+    listeners.forEach((l) => l());
+    throw e;
+  }
   set(null);
+}
+
+/**
+ * The secure session can end while the page is open. Dropping it brings the sign-in form
+ * back in place, so nothing on the page is lost to a reload.
+ */
+export async function alive<T>(session: Session, work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    const ended = !errorCode(e) && e instanceof Error && (e.name === "SessionExpiredError" || /session/i.test(e.message) && /expired|not found|invalid|unknown/i.test(e.message));
+    if (ended && current === session) {
+      current = null;
+      listeners.forEach((l) => l());
+    }
+    throw e;
+  }
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -61,8 +123,9 @@ export const ROOM_COST = 520_000_000;
 export const ATTEMPT_COST = 400_000_000;
 
 /** New accounts start with no credits. Our server covers the first ones. */
-export async function ensureCredits({ client }: Session, need: number): Promise<void> {
-  const ready = async () => (await client.getBalance()).available >= need;
+export async function ensureCredits(session: Session, need: number): Promise<void> {
+  const { client } = session;
+  const ready = async () => (await alive(session, client.getBalance())).available >= need;
   if (await ready()) return;
   let registered = false;
   let { state } = await api<{ state: string }>("/sponsor", {});
@@ -81,4 +144,21 @@ export async function ensureCredits({ client }: Session, need: number): Promise<
     ({ state } = await api<{ state: string }>("/sponsor"));
   }
   throw new Error(state === "done" ? "insufficient_credit" : "sponsorship_failed");
+}
+
+/** The dearest single step, measured on testnet: seal or grant 190, withdraw 170, revoke 30. */
+export const STEP_COST = 190_000_000;
+
+/** The first credits cover one seal. Taking a number back or another round can need more, so ask for it. */
+export async function ensureStep(session: Session): Promise<void> {
+  const ready = async () => (await alive(session, session.client.getBalance())).available >= STEP_COST;
+  if (await ready()) return;
+  await api("/sponsor/more", {});
+  for (const deadline = Date.now() + 90_000; Date.now() < deadline; ) {
+    await wait(1500);
+    const { state } = await api<{ state: string }>("/sponsor/more");
+    if (state === "failed") break;
+    if (state === "done" && (await ready())) return;
+  }
+  throw new Error("insufficient_credit");
 }

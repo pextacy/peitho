@@ -1,6 +1,6 @@
 import { invoke } from "@terminal3/t3n-sdk";
 import type { RoomRow } from "./db.js";
-import type { Role, RoomStatus, RoundResult } from "@peitho/shared";
+import { errorCode, type Role, type RoomStatus, type RoundResult } from "@peitho/shared";
 import { UPSTREAM } from "./proxy.js";
 
 /** The only two functions a user grants the agent. There is no `seal` or `withdraw` here on purpose. */
@@ -29,6 +29,20 @@ const other = (role: Role): Role => (role === "seller" ? "buyer" : "seller");
  * spending the agent's credits. Holds no limit: the contract never returns one.
  */
 export function createRooms(broker: Broker, onStatus: (roomId: string, status: RoomStatus) => void = () => undefined) {
+  /** Without credits the broker stops answering, and nobody would know: pages fall back to the user's own session. */
+  let broke = false;
+  async function ask<T>(call: Promise<T>): Promise<T> {
+    try {
+      const answer = await call;
+      broke = false;
+      return answer;
+    } catch (e) {
+      const now = errorCode(e) === "insufficient_credit";
+      if (now && !broke) console.error("The broker has no credits left. Send it some: npm run t3:setup -- --fund=900");
+      broke = now;
+      throw e;
+    }
+  }
   const cache = new Map<string, { status: RoomStatus; order: number }>();
   let reads = 0;
   /** Rooms with an open page: who to act for, when the page last asked, when we last looked. */
@@ -45,12 +59,12 @@ export function createRooms(broker: Broker, onStatus: (roomId: string, status: R
     const waiting = watched.get(roomId);
     if (waiting) waiting.checked = checked; // Also when the check fails, so it can't hold up other rooms.
     let order = ++reads;
-    let status = await broker.status(roomId, did);
+    let status = await ask(broker.status(roomId, did));
     if (status.state === "ready") {
       // Both pages can ask at once. If the other request won, the answer is already there.
-      const failed = await broker.evaluate(roomId, did).then(() => null, (e: unknown) => ({ e }));
+      const failed = await ask(broker.evaluate(roomId, did)).then(() => null, (e: unknown) => ({ e }));
       order = ++reads;
-      status = await broker.status(roomId, did);
+      status = await ask(broker.status(roomId, did));
       if (failed && status.state === "ready") throw failed.e;
     }
     const newer = cache.get(roomId);
@@ -66,6 +80,7 @@ export function createRooms(broker: Broker, onStatus: (roomId: string, status: R
 
   return {
     check,
+    outOfCredit: () => broke,
     /** Something changed that we could not read, so the next view must ask again. */
     forget: (roomId: string) => void cache.delete(roomId),
     async view(room: RoomRow, did: string): Promise<RoomStatus> {

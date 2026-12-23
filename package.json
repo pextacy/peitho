@@ -36,19 +36,20 @@
     "t3:setup": "tsx --env-file=.env scripts/setup.ts",
     "t3:fund": "tsx --env-file=.env scripts/fund.ts",
     "t3:smoke": "tsx --env-file=.env scripts/smoke.ts",
+    "t3:deal": "tsx --env-file=.env scripts/deal.ts",
     "check:canary": "tsx --env-file=.env scripts/canary.ts",
     "check:secrets": "gitleaks dir . --redact --no-banner",
     "prepare": "git config core.hooksPath .githooks || true",
     "worker": "tsx --env-file=.env server/src/worker.ts",
-    "mock:build": "cargo build --quiet --example mock_enclave --manifest-path contract/Cargo.toml",
-    "dev:mock": "npm run mock:build && concurrently -k \"tsx scripts/mock/server.ts\" \"npm run dev -w web -- --mode mock\"",
-    "test:e2e": "npm run mock:build && tsx e2e/cli.ts && npm run build -w web -- --mode mock && tsx e2e/deal-room.ts",
     "t3:season": "tsx --env-file=.env scripts/season.ts",
     "t3:proof": "tsx --env-file=.env scripts/export-proof.ts",
     "verify-floor": "tsx scripts/verify-floor.ts",
     "mcp": "tsx scripts/mcp.ts",
     "check:browser": "tsx --env-file=.env scripts/browser.ts",
     "platform": "tsx --env-file-if-exists=.env scripts/platform.ts",
+    "switch": "tsx --env-file-if-exists=.env scripts/switch.ts",
+    "backup": "tsx --env-file-if-exists=.env scripts/backup.ts",
+    "feedback": "tsx --env-file-if-exists=.env scripts/feedback.ts",
     "cli": "tsx --env-file-if-exists=.env scripts/cli.ts"
   }
 }

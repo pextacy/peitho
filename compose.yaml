@@ -1,0 +1,60 @@
+# The whole app on one machine: HTTPS, the public server and the private worker.
+#   DOMAIN=peitho.example docker compose up -d --build
+# Values come from .env next to this file. Only the worker is given T3N_API_KEY.
+name: peitho
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Gets and renews the certificate by itself. t3_session is a secure cookie, so HTTPS is required.
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to web:8787
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    volumes: ["caddy:/data"]
+    depends_on:
+      web: { condition: service_healthy }
+
+  web:
+    build: .
+    image: peitho
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      TRUST_PROXY: "1" # Caddy is the only way in, and it sets X-Forwarded-For itself.
+      PUBLIC_CONTRACT: ${PUBLIC_CONTRACT:-}
+      CONTRACT_VERSION: ${CONTRACT_VERSION:-0.1.0}
+      BROKER_DID: ${BROKER_DID:-}
+      BROKER_API_KEY: ${BROKER_API_KEY:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODELS: ${LLM_MODELS:-}
+      LLM_INPUT_USD_PER_MTOK: ${LLM_INPUT_USD_PER_MTOK:-}
+      LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
+      LLM_DAILY_SPEND_CAP_USD: ${LLM_DAILY_SPEND_CAP_USD:-}
+      SPONSOR_ENABLED: ${SPONSOR_ENABLED:-0}
+      SPONSOR_IP_DAILY_CAP: ${SPONSOR_IP_DAILY_CAP:-}
+      SPONSOR_DAILY_CAP: ${SPONSOR_DAILY_CAP:-}
+    volumes: ["data:/app/data", "./docs:/app/docs:ro"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    image: peitho
+    restart: unless-stopped
+    command: node_modules/.bin/tsx server/src/worker.ts
+    environment:
+      T3N_API_KEY: ${T3N_API_KEY:-}
+      ORG_DID: ${ORG_DID:-}
+      PUBLIC_CONTRACT: ${PUBLIC_CONTRACT:-}
+      SPONSOR_AMOUNT_BASE_UNITS: ${SPONSOR_AMOUNT_BASE_UNITS:-0}
+      SPONSOR_TOPUP_BASE_UNITS: ${SPONSOR_TOPUP_BASE_UNITS:-0}
+    # docs/ holds the excluded accounts and the published seasons, so a change there needs no rebuild.
+    volumes: ["data:/app/data", "./docs:/app/docs:ro"]
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  caddy:
+  data:

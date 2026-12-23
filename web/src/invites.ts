@@ -11,6 +11,21 @@ export function saveInvite(roomId: string, secret: string) {
     // Private mode: the link still works until the page is closed.
   }
 }
+/** Marks a room opened here, so its creator is not greeted as the guest when signed out. */
+export function markOwn(roomId: string) {
+  try {
+    localStorage.setItem(`peitho:own:${roomId}`, "1");
+  } catch {
+    // Private mode.
+  }
+}
+export function isOwn(roomId: string): boolean {
+  try {
+    return localStorage.getItem(`peitho:own:${roomId}`) === "1";
+  } catch {
+    return false;
+  }
+}
 export function readInvite(roomId: string): string | null {
   try {
     return localStorage.getItem(key(roomId));
