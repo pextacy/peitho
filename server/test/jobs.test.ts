@@ -212,6 +212,22 @@ describe("model calls", () => {
     await expect(ask("s", [], "m")).rejects.toBeInstanceOf(LlmUnavailable);
     expect(requests.map((r) => r.body.model)).toEqual(["a/one", "b/two"]);
   });
+  it("goes through every model when quotas run out, and a refused request costs nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const before = spent();
+    const tried: unknown[] = [];
+    const ask = createAsk(db, {
+      apiKey: "test", baseUrl: "https://llm.example/v1", models: ["a/one", "b/two", "c/three"], dailyCapUsd: 1, inputUsdPerMTok: 4, outputUsdPerMTok: 20,
+      fetch: async (_url, init) => {
+        const { model } = JSON.parse(String(init.body)) as { model: string };
+        tried.push(model);
+        return model === "a/one" ? Response.json({ ...message("hi"), usage: { prompt_tokens: 0 } }) : Response.json({}, { status: 429 });
+      },
+    });
+    expect(await ask("s", [], "hello", "b/two")).toBe("hi");
+    expect(tried).toEqual(["b/two", "c/three", "a/one"]);
+    expect(spent()).toBe(before);
+  });
   it("sends OpenRouter's format, with the picked model or the first", async () => {
     const { ask, requests } = make(message(" Hi "));
     expect(await ask("sys", [{ role: "user", text: "a" }, { role: "assistant", text: "b" }], "c")).toBe("Hi");

@@ -4,7 +4,6 @@ import { formatMoney, plainDigits } from "@peitho/shared";
 import { today, type ChatMessage, type Db } from "./db.js";
 
 export class LlmUnavailable extends Error {}
-class OverCap extends LlmUnavailable {}
 
 /** `model` must be one of the configured models; the first one is used when it is absent. */
 export type Ask = (system: string, history: ChatMessage[], message: string, model?: string) => Promise<string>;
@@ -27,7 +26,7 @@ export function createAsk(
   config: {
     apiKey: string; baseUrl: string; models: string[]; dailyCapUsd: number; inputUsdPerMTok: number; outputUsdPerMTok: number;
     fetch?: (url: string, init: RequestInit) => Promise<Response>;
-    /** How long to wait for an answer before asking a second time. */
+    /** How long to wait for an answer before asking the next model too. */
     secondAskMs?: number;
   },
 ): Ask {
@@ -41,7 +40,7 @@ export function createAsk(
     const bytes = messages.reduce((n, m) => n + Buffer.byteLength(m.content), 0);
     const reserved = Math.ceil(bytes * config.inputUsdPerMTok + MAX_TOKENS * config.outputUsdPerMTok);
     const day = today(); // A reply after midnight must settle the day that reserved it.
-    if (!db.reserveSpend(reserved, cap, day)) throw new OverCap("daily spend cap reached");
+    if (!db.reserveSpend(reserved, cap, day)) throw new LlmUnavailable("daily spend cap reached");
     // A failed call keeps its reservation: we may still be billed for it.
     let reply: Completion;
     try {
@@ -54,7 +53,8 @@ export function createAsk(
       });
       if (!res.ok) {
         // The status only: an error body can quote the chat.
-        console.error(`The model service answered ${res.status}`);
+        console.error(`The model service answered ${res.status} for ${model}`);
+        if (res.status === 429) db.settleSpend(reserved, 0, day); // Refused before any work, so not billed.
         throw new Error("bad status");
       }
       reply = (await res.json()) as Completion;
@@ -79,15 +79,24 @@ export function createAsk(
     if (!model || !config.models.includes(model)) throw new LlmUnavailable("unknown model");
     const messages = [{ role: "system", content: system }, ...history.map((m) => ({ role: m.role, content: m.text })), { role: "user", content: message }];
     const stop = new AbortController();
-    const first = request(messages, model, stop.signal);
+    // The service sometimes hangs, is overloaded or runs out of quota for one model. Each model in
+    // turn gets a head start, and whichever answers first wins.
+    const at = config.models.indexOf(model);
+    const order = [...config.models.slice(at), ...config.models.slice(0, at)];
+    if (order.length === 1) order.push(model);
+    const asked: Promise<string>[] = [];
     let timer: NodeJS.Timeout | undefined;
-    const slow = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), config.secondAskMs ?? 8_000)));
     try {
-      const early = await Promise.race([first.catch((e: unknown) => (e instanceof OverCap ? Promise.reject(e) : null)), slow]);
-      if (early !== null) return early;
-      // The service sometimes hangs or is overloaded. Ask the next model once, and take whichever answers first.
-      const other = config.models[(config.models.indexOf(model) + 1) % config.models.length]!;
-      return await Promise.any([first, request(messages, other, stop.signal)]).catch((e: AggregateError) => Promise.reject(e.errors[0]));
+      for (const next of order) {
+        const one = request(messages, next, stop.signal);
+        asked.push(one);
+        const slow = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), config.secondAskMs ?? 6_000)));
+        // Null means this one failed, so go on. An earlier, slower one may still answer.
+        const early = await Promise.race([one.catch(() => null), ...asked.slice(0, -1).map((p) => p.catch(() => slow)), slow]);
+        clearTimeout(timer);
+        if (early !== null) return early;
+      }
+      return await Promise.any(asked).catch((e: AggregateError) => Promise.reject(e.errors[0]));
     } finally {
       clearTimeout(timer);
       stop.abort();
