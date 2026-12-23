@@ -11,3 +11,4 @@ Team and test identities. The traction page must not count these.
 | `did:t3n:520b7333dc24c20cfc0c4c0e1bbf7a51c9aabb62` | Organisation admin, also used in testnet checks |
 | `did:t3n:a3027f3fb4498f6b45defe24b854d21164c0b656` | A team member's own account, first used to try the email sign-in |
 | `did:t3n:d285441be5bc198d1b861bda433995e16f122266` | Test account, used once to try the live site with a new email |
+| `did:t3n:8808a9765a21bada1f52faf4032fe368c623a08a` | Second test account, used once to play the challenge on the live site |
