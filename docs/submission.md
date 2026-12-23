@@ -10,6 +10,7 @@ Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-gran
 | Traction page | https://peitho-production-2b0693a7.up.railway.app/traction |
 | Source | https://github.com/pextacy/peitho |
 | Demo video | https://youtu.be/ZBoCTY5S0c0 |
+| X post | https://x.com/Pextacy1/status/2135853444141601074 |
 | Contact | TODO |
 
 ## One line
