@@ -9,6 +9,7 @@ import { grantBroker, openRoom } from "../t3n/contract";
 import { ROOM_COST, ensureCredits, useSession } from "../t3n/session";
 import { extraName, perUnit, termsLink } from "../terms";
 import { Action, Share } from "../ui/Action";
+import { Screen } from "../ui/Screen";
 import { SignIn } from "../ui/SignIn";
 import { SignInScreen } from "../ui/SignInScreen";
 import { Terms } from "../ui/Terms";
@@ -86,10 +87,10 @@ export function NewRoom() {
 
   if (ready) {
     return (
-      <section>
-        <h1>{title}</h1>
+      <Screen title={title} intro={<>
         <p><strong>{role === "seller" ? t("You're selling") : t("You're buying")}</strong></p>
         <Terms terms={{ currency, unit, mode, extras, step: mode === "fair_draw" ? parseMinor(step, currency, lang()) ?? 1 : 1 }} />
+      </>}>
         {!session ? (
           <SignIn why={t("You need an account so only you can seal your side.")} />
         ) : (
@@ -101,16 +102,14 @@ export function NewRoom() {
           </>
         )}
         {!opened && <button type="button" className="quiet" onClick={() => setReady(false)}>{t("Change the terms")}</button>}
-      </section>
+      </Screen>
     );
   }
 
   return (
-    <section>
-      <h1>{t("Open a deal room")}</h1>
-      {fromRateLink && (
-        <p className="note">{t("Someone sent you these terms so you can compare prices. Open the room, seal your number, then send them the invite link.")}</p>
-      )}
+    <Screen title={t("Open a deal room")} intro={fromRateLink && (
+      <p className="note">{t("Someone sent you these terms so you can compare prices. Open the room, seal your number, then send them the invite link.")}</p>
+    )}>
       <form onSubmit={check} onChange={() => setRateLink("")}>
         <fieldset>
           <legend>{t("Your side")}</legend>
@@ -180,6 +179,6 @@ export function NewRoom() {
           )}
         </details>
       )}
-    </section>
+    </Screen>
   );
 }

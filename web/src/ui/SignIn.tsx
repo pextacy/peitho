@@ -59,7 +59,7 @@ export function SignIn({ why = "", alone = false }: { why?: string; alone?: bool
         }}
       >
         <label htmlFor="code">{t("Code sent to {email}", { email })}</label>
-        <p className="hint">{t("Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.")}</p>
+        <p className="hint">{t("The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.")}</p>
         <input id="code" className="code-input" name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required readOnly={stage === "checking"} />
         <button disabled={stage === "checking"}>{stage === "checking" ? t("Checking…") : t("Sign in")}</button>
         {stage === "code" && (

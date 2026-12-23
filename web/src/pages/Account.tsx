@@ -2,19 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { explain } from "../copy";
 import { locale, t } from "../i18n";
 import { brokerPermission, grantBroker, revokeBroker } from "../t3n/contract";
-import { alive, ensureStep, useSession, type Session } from "../t3n/session";
+import { Link } from "../router";
+import { READ_COST, alive, ensureStep, useSession, type Session } from "../t3n/session";
 import { day } from "../terms";
 import { Action } from "../ui/Action";
+import { Screen } from "../ui/Screen";
 import { SignInScreen } from "../ui/SignInScreen";
 
 export function Account() {
   const session = useSession();
   if (!session) return <SignInScreen why={t("Your permissions can only be read and changed in a secure session.")} />;
   return (
-    <section>
-      <h1>{t("Account")}</h1>
+    <Screen title={t("Account")}>
       <Details session={session} />
-    </section>
+    </Screen>
   );
 }
 
@@ -23,15 +24,17 @@ function Details({ session }: { session: Session }) {
   const [credits, setCredits] = useState<number | null>(null);
   const [problem, setProblem] = useState("");
   const load = useCallback(async () => {
-    const [end, balance] = await Promise.all([brokerPermission(session), alive(session, session.client.getBalance())]);
-    setUntil(end);
-    setCredits(balance.available / 1_000_000);
+    const { available } = await alive(session, session.client.getBalance());
+    setCredits(available / 1_000_000);
+    // Even reading the permission costs credits, and a new account has none.
+    if (available >= READ_COST) setUntil(await brokerPermission(session));
     setProblem("");
   }, [session]);
   useEffect(() => {
     load().catch((e: unknown) => setProblem(explain(e)));
   }, [load]);
 
+  const short = credits !== null && credits * 1_000_000 < READ_COST;
   return (
     <>
       <p className="hint">{t("Your account's public ID on Terminal 3:")}</p>
@@ -39,7 +42,13 @@ function Details({ session }: { session: Session }) {
       {credits !== null && <p>{t("Test credits left: {n}", { n: Math.floor(credits).toLocaleString(locale()) })}</p>}
       <p className="problem" role="alert">{problem}</p>
       <h2>{t("The broker's permission")}</h2>
-      {until === undefined && !problem && <p role="status">{t("Loading…")}</p>}
+      {until === undefined && !problem && !short && <p role="status">{t("Loading…")}</p>}
+      {until === undefined && short && (
+        <>
+          <p role="status">{t("There aren't enough test credits to read the permission. New accounts get credits with their first room.")}</p>
+          <Link className="button" href="/new">{t("Open a deal room")}</Link>
+        </>
+      )}
       {until !== undefined && (
         <>
           <p role="status">

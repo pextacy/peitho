@@ -16,7 +16,8 @@ export async function sponsor(
     await client.addOrganisationMember(orgDid, did);
   } catch (e) {
     if (!/already/i.test(text(e))) {
-      db.setSponsorship(did, "failed"); // The page completes the profile and asks again.
+      // The page can create a missing profile and ask again. It must not touch one that exists.
+      db.setSponsorship(did, /does not exist/i.test(text(e)) ? "no_profile" : "failed");
       return;
     }
   }

@@ -122,6 +122,11 @@ export const ROOM_COST = 520_000_000;
 /** An estimate: an attempt has not been measured yet. */
 export const ATTEMPT_COST = 400_000_000;
 
+/** What reading the broker's permission costs, as the node reported on 23 Dec 2026. */
+export const READ_COST = 10_000_000;
+/** Terminal 3 wants a name before an account can receive credits. We don't ask for one, and /safety says so. */
+const PLACEHOLDER = { first_name: "Peitho", last_name: "Guest" };
+
 /** New accounts start with no credits. Our server covers the first ones. */
 export async function ensureCredits(session: Session, need: number): Promise<void> {
   const { client } = session;
@@ -133,11 +138,12 @@ export async function ensureCredits(session: Session, need: number): Promise<voi
   const patience = state === "done" ? 8_000 : 90_000;
   for (const deadline = Date.now() + patience; Date.now() < deadline; ) {
     if (state === "done" && (await ready())) return;
-    if (state === "failed") {
+    if (state === "failed") break;
+    // Only for an account with no profile at all, so nobody's real name is replaced.
+    if (state === "no_profile") {
       if (registered) break;
-      // Joining our organisation can need a user record, which this creates.
       registered = true;
-      await client.submitUserInput({ profile: {} });
+      await alive(session, client.submitUserInput({ profile: PLACEHOLDER }));
       ({ state } = await api<{ state: string }>("/sponsor", {}));
     }
     await wait(1500);

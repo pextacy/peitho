@@ -9,9 +9,11 @@ export class Fallback extends Component<{ children: ReactNode }, { broken: boole
   override render() {
     if (!this.state.broken) return this.props.children;
     return (
-      <section>
-        <p role="alert">{explain(null)}</p>
-        <a className="button" href="/">{t("Go to the start")}</a>
+      <section className="screen">
+        <header>
+          <p role="alert">{explain(null)}</p>
+          <a className="button" href="/">{t("Go to the start")}</a>
+        </header>
       </section>
     );
   }

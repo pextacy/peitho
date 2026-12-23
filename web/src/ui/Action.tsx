@@ -3,7 +3,7 @@ import { explain } from "../copy";
 import { t } from "../i18n";
 
 /** A button that shows its own progress and failure. */
-export function Action(props: { run: () => Promise<unknown>; busy: string; slow?: string; quiet?: boolean; children: ReactNode }) {
+export function Action(props: { run: () => Promise<unknown>; busy: string; slow?: string; quiet?: boolean; text?: boolean; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   async function click() {
@@ -19,7 +19,7 @@ export function Action(props: { run: () => Promise<unknown>; busy: string; slow?
   }
   return (
     <>
-      <button type="button" className={props.quiet ? "quiet" : ""} disabled={busy} onClick={() => void click()}>
+      <button type="button" className={props.text ? "text" : props.quiet ? "quiet" : ""} disabled={busy} onClick={() => void click()}>
         {busy ? props.busy : props.children}
       </button>
       {busy && props.slow && <p className="hint" role="status">{props.slow}</p>}
@@ -29,7 +29,7 @@ export function Action(props: { run: () => Promise<unknown>; busy: string; slow?
 }
 
 /** Opens the phone's share sheet, or copies where there is none. */
-export function Share({ text, url, label }: { text?: string; url?: string; label: string }) {
+export function Share({ text, url, label, quiet = false }: { text?: string; url?: string; label: string; quiet?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [byHand, setByHand] = useState("");
   async function share() {
@@ -50,7 +50,7 @@ export function Share({ text, url, label }: { text?: string; url?: string; label
   }
   return (
     <>
-      <Action run={share} busy={t("Opening…")}>{copied ? t("Copied") : label}</Action>
+      <Action quiet={quiet} run={share} busy={t("Opening…")}>{copied ? t("Copied") : label}</Action>
       {byHand && <div role="status"><p className="hint">{t("Your browser blocked copying. Select this and copy it yourself:")}</p><p className="code by-hand">{byHand}</p></div>}
     </>
   );

@@ -159,7 +159,7 @@ export function createApp(options: AppOptions) {
     if (!sponsor.enabled || db.isOff("sponsor")) fail(503, "sponsorship_closed");
     if (!existing) {
       if (db.requestSponsorship(did, clientIp(c), sponsor) === "capped") fail(429, "sponsorship_capped");
-    } else if (existing.state === "failed" && !db.retrySponsorship(did)) {
+    } else if ((existing.state === "failed" || existing.state === "no_profile") && !db.retrySponsorship(did)) {
       fail(503, "sponsorship_failed");
     }
     return c.json({ state: db.sponsorship(did)?.state });

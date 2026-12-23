@@ -54,7 +54,7 @@ const ja: Record<string, string> = {
   "Sign in or create an account": "サインインまたはアカウント作成",
   "There's no password, and a new email address gets a new account.": "パスワードはありません。新しいメールアドレスには新しいアカウントが作られます。",
   "Send a new code": "新しいコードを送る",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "コードを確認する間、このページは開いたままにしてください。1分たっても届かないときは、迷惑メールフォルダを確認してください。",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "コードの有効時間は1分です。このページは開いたままにしてください。メールが見当たらないときは、迷惑メールフォルダを確認してください。",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3がコードを送るために使います。当サービスには保存しません。",
   "You seal it in an enclave. The agent cannot see it.": "エンクレーブに封印します。エージェントには見えません。",
   "Send a new code in {n} s": "{n}秒後に新しいコードを送れます",
@@ -374,6 +374,9 @@ const ja: Record<string, string> = {
   "Check": "検証",
   "Drawing…": "描画中…",
   "Get it as a picture": "画像で保存",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "許可を読み取るためのテストクレジットが足りません。新しいアカウントには、最初のルームでクレジットが付与されます。",
+  "Your name": "お名前",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "お聞きしません。Terminal 3の新しいアカウントには名前が必要なため、「Peitho Guest」と登録します。",
 };
 
 export default ja;

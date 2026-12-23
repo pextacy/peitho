@@ -106,6 +106,9 @@ Checked 22 Dec 2026 against the docs and SDK 5.49.0 types.
 - The node removes our `T3N_ERROR[code]` marker from the text and sends `reason: "contract:<code>"`. Use `errorCode(e)`, never the message.
 - A refusal for want of credits has `reason: "insufficient_credit"`; an agent without a grant gets `member_delegation_not_found` in the error text.
 - A key-based DID without a verified email cannot join an organisation or be funded. Use an organisation agent as a test party.
+- A new email account has no profile, so `addOrganisationMember` says "does not exist" until `submitUserInput` has run with `first_name` and `last_name`. An empty profile is refused.
+- Reading your own grants (`getMemberDelegation`) costs 10 credits, so it fails for an account with none.
+- An emailed sign-in code expires in one minute.
 - The top-level `custom` field in a response is removed and stored as audit labels.
 - A caller in more than one organisation cannot read the activity log. Keep the admin in exactly one.
 - Page the activity log until `next_seq` is `null`; short pages are normal.

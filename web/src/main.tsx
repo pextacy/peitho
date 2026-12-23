@@ -16,6 +16,7 @@ import { SignInPage } from "./pages/SignInPage";
 import { TractionPage } from "./pages/TractionPage";
 import { Verify } from "./pages/Verify";
 import { Fallback } from "./ui/Fallback";
+import { Screen } from "./ui/Screen";
 import { Link, navigate, signInPath, usePath } from "./router";
 import { signOut, useSignedIn } from "./t3n/session";
 
@@ -32,11 +33,10 @@ function Page({ path }: { path: string }) {
   if (path === "/safety") return <Safety />;
   if (path === "/verify") return <Verify />;
   return (
-    <section>
-      <h1>{t("There's nothing at this address")}</h1>
+    <Screen title={t("There's nothing at this address")} intro={<>
       <p>{t("If someone sent you a link, check that you copied all of it.")}</p>
       <Link className="button" href="/">{t("Go to the start")}</Link>
-    </section>
+    </>} />
   );
 }
 
@@ -99,14 +99,16 @@ function App() {
         <Link href="/challenge">{t("Leak challenge")}</Link>
         <Link href="/traction">{t("Usage")}</Link>
         <Link href="/safety">{t("Safety and data")}</Link>
-        <span>{t("Test network. Built on Terminal 3.")}</span>
-        {/* The select lies invisibly over the name, so it is only as wide as the language shown. */}
-        <span className="lang">
-          <span aria-hidden="true">{LANG_NAMES[lang]}</span>
-          <select aria-label={t("Language")} value={lang} onChange={(e) => void setLang(LANGS.find((l) => l === e.target.value) ?? "en")}>
-            {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
-          </select>
-        </span>
+        <div className="footer-end">
+          <span>{t("Test network. Built on Terminal 3.")}</span>
+          {/* The select lies invisibly over the name, so it is only as wide as the language shown. */}
+          <span className="lang">
+            <span aria-hidden="true">{LANG_NAMES[lang]}</span>
+            <select aria-label={t("Language")} value={lang} onChange={(e) => void setLang(LANGS.find((l) => l === e.target.value) ?? "en")}>
+              {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
+            </select>
+          </span>
+        </div>
       </footer>
     </>
   );

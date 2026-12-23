@@ -21,20 +21,28 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.6 "Li
 #root > * { width: 100%; }
 #root > footer { margin-top: auto; }
 .top, footer { max-width: 78rem; margin: 0 auto; padding: 0 1.25rem; }
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; min-height: 5rem; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 1rem; min-height: 5rem; padding-block: 1rem; }
 .top > .problem { flex: 0 0 100%; max-width: none; margin: 0 0 1rem; }
 .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; font-size: 0.9375rem; }
 .top a, footer a, .top button.text { color: inherit; text-decoration: none; }
 .top-actions a:hover, footer a:hover, .top button.text:hover:not(:disabled) { color: inherit; text-decoration: underline; }
 .brand { font: 1.625rem/1 var(--serif); }
-main:not(.wide) { max-width: 39rem; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
-main > :last-child, main > section:last-child > :last-child { margin-bottom: 0; }
+main:not(.wide) { max-width: 78rem; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+/* What a page is on one side, what to do there on the other. Both edges meet the header's. */
+.screen { display: grid; gap: 2rem; }
+.screen > *, .signin > * { min-width: 0; }
+.screen h1 { margin-bottom: 1rem; }
+.screen > header .extra { margin-top: 1.5rem; }
+.screen, .screen > header > :last-child, .screen-body > :last-child, .screen-body > section:last-child > :last-child { margin-bottom: 0; }
 main:focus { outline: none; }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; padding-top: 1.75rem; padding-bottom: 2.5rem; color: var(--soft); font-size: 0.875rem; }
+.footer-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; }
 section { margin-bottom: 3rem; }
 h1 { font: 400 2.25rem/1.15 var(--serif); letter-spacing: -0.015em; margin: 0 0 1.5rem; text-wrap: balance; overflow-wrap: anywhere; }
 h2 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; margin: 0 0 0.5rem; }
-section > * + h2 { margin-top: 2.5rem; }
+.screen-body > * + h2, .screen-body > section > * + h2 { margin-top: 2.5rem; }
+/* The first thing in the column starts level with the title. */
+.screen-body > .problem:empty + h2, .screen-body > form:first-child > :first-child, .screen-body > section:first-child > form:first-child > :first-child { margin-top: 0; }
 p { margin: 0 0 1rem; max-width: 38rem; }
 ul { padding-inline-start: 1.125rem; margin: 0 0 1rem; }
 li + li { margin-top: 0.5rem; }
@@ -87,9 +95,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 0.25rem; }
 :is(input, select, button, .button):focus-visible { border-radius: var(--radius); }
 .hint { color: var(--soft); font-size: 0.9375rem; margin: 0.125rem 0 0.625rem; }
+:is(button, .choices) + .hint { margin-top: 1rem; }
 .problem { color: var(--problem); font-weight: 500; margin: 0.75rem 0 0; }
 .problem:empty { display: none; }
-.note { padding: 0.875rem 1rem; background: var(--panel); border-radius: var(--radius); color: var(--soft); font-size: 0.9375rem; }
+.note { max-width: none; padding: 0.875rem 1rem; background: var(--panel); border-radius: var(--radius); color: var(--soft); font-size: 0.9375rem; }
 .note p { margin: 0; }
 
 /* A covered number. Every bar has the same width, so it says nothing about the number. */
@@ -100,7 +109,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 @keyframes arrive { from { opacity: 0; } }
 
 /* The record: one line for each side, then the answer */
-.table { margin: 2.5rem 0 3rem; border-top: 2px solid var(--ink); }
+.table { margin: 0 0 3rem; border-top: 2px solid var(--ink); }
 .slip { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 5.5rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .slip strong, .slip span { display: block; }
 .slip strong { font-weight: 600; }
@@ -112,12 +121,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .answer strong:is(:lang(ar), :lang(hi)) { letter-spacing: 0; line-height: 1.4; }
 .answer.overlap strong { color: var(--deal); animation: arrive 0.6s both; }
 .price { font-weight: 600; font-size: 1.25em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-main > button, main > .button { margin-bottom: 2.5rem; }
+.table:has(+ .check) { margin-bottom: 0; }
+.check { margin: 0.25rem 0 2.5rem; }
 .buttons { display: grid; gap: 0 0.75rem; }
-.room-head h1 { margin-bottom: 0.75rem; }
 
 /* Signing in: the question on one side, the form on the other */
-main:has(> .signin) { max-width: 78rem; }
 .signin { display: grid; gap: 2rem; }
 .signin h1, .signin .table { margin: 0; }
 .signin .lead { margin: 1.25rem 0 0; }
@@ -139,26 +147,28 @@ main:has(> .signin) { max-width: 78rem; }
 
 /* Chat */
 .chat { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.extra + .chat:not(:empty) { margin-top: 1.5rem; }
 .chat li { justify-self: start; margin: 0; padding: 0.625rem 1rem; background: var(--panel); max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat .you { justify-self: end; background: var(--ink); color: #fff; }
-.duel { display: grid; gap: 1.5rem; margin: 1.5rem 0; }
-.duel section { margin: 0; }
-.duel.intro { gap: 0.75rem; }
+.duel { display: grid; gap: 2.5rem 1.5rem; margin: 0 0 2rem; }
+.duel section { display: flex; flex-direction: column; margin: 0; }
+/* Both message fields stay level, however long each chat is. */
+.duel form { margin-top: auto; }
+.duel.intro { gap: 0.75rem; margin-bottom: 1.5rem; }
 .intro > div, .card, blockquote { background: var(--panel); padding: 1.25rem 1.5rem; }
 .intro p { margin: 0; color: var(--soft); }
 .card, blockquote { margin: 0 0 1rem; }
 .card p:last-child { margin: 0; }
 .code { font: 0.8125rem/1.6 ui-monospace, monospace; overflow-wrap: anywhere; }
-.rooms { list-style: none; padding: 0; margin: 1.5rem 0; }
+.rooms { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--ink); }
 .rooms li { margin: 0; border-bottom: 1px solid var(--line); }
-.rooms a { display: block; padding: 1.125rem 0; text-decoration: none; overflow-wrap: anywhere; }
+.rooms a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding: 1.125rem 0; text-decoration: none; overflow-wrap: anywhere; }
 .rooms a:hover strong { text-decoration: underline; }
-.rooms strong, .rooms span { display: block; }
-.rooms strong { font-weight: 600; }
+.rooms strong { display: block; font-size: 1rem; font-weight: 600; color: var(--ink); }
 .rooms span { color: var(--soft); font-size: 0.9375rem; }
 details { margin-top: 1.5rem; }
 summary { cursor: pointer; font-weight: 550; padding: 0.625rem 0; }
-.counts, .kept { margin: 1.5rem 0; }
+.counts, .kept { margin: 0 0 1.5rem; }
 .counts div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .counts dt, .kept dt { font-weight: 550; }
 .counts dt span { display: block; font-weight: 400; font-size: 0.9375rem; color: var(--soft); }
@@ -189,21 +199,27 @@ summary { cursor: pointer; font-weight: 550; padding: 0.625rem 0; }
 .about > div a { color: var(--ink); }
 
 @media (min-width: 40rem) {
-  .duel { grid-template-columns: 1fr 1fr; }
-  h1 { font-size: 3rem; }
+  h1 { font-size: 2.5rem; }
   main:not(.wide) { padding-top: 3.5rem; }
   .hero { padding-top: 4rem; }
   .hero h1 { margin-bottom: 3.5rem; }
   .hero .line + .line { margin-top: 0; }
-  .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.25rem 3rem; padding-top: 9rem; padding-bottom: 7rem; }
-  .about h2, .about > p { margin: 0; }
 }
-@media (min-width: 56rem) {
-  .signin { grid-template: "head form" auto "record form" 1fr / minmax(0, 1fr) minmax(0, 26rem); gap: 3rem 6rem; }
+@media (min-width: 48rem) {
+  :root { --columns: minmax(0, 4fr) minmax(0, 5fr); --gutter: clamp(3rem, 7vw, 6rem); }
+  .footer-end { margin-inline-start: auto; }
+  .about { display: grid; grid-template-columns: var(--columns); gap: 2.25rem var(--gutter); padding-top: 9rem; padding-bottom: 7rem; }
+  .about h2, .about > p { margin: 0; }
+  .screen { grid-template-columns: var(--columns); gap: var(--gutter); }
+  .screen-body { padding-top: 0.75rem; }
+  .screen > header .button, .screen > header button { display: inline-flex; width: auto; }
+  .signin { grid-template: "head form" auto "record form" 1fr / var(--columns); gap: 3rem var(--gutter); }
   .signin > header { grid-area: head; }
   .signin > .table { grid-area: record; align-self: start; }
   .signin-form { grid-area: form; align-self: start; padding: 2rem; background: var(--panel); }
   .signin-form .quiet { background: var(--page); }
 }
-@media (max-width: 24rem) { .top-actions { gap: 0.875rem; } }
+@media (min-width: 40rem) and (max-width: 47.99rem), (min-width: 64rem) { .duel { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 64rem) { h1 { font-size: 3rem; } }
+@media (max-width: 24rem) { .top-actions { gap: 0.875rem; } .slip .bar { width: 5rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

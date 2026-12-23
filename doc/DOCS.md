@@ -224,7 +224,7 @@ await invoke({
 The DID that makes a call pays for it. Users should never see this, so the server:
 
 1. Checks that the DID belongs to the requester. The node sets a `t3_session` cookie after sign-in; the proxy records a hash of that cookie with the DID inside it as it passes. A cookie the node did not send through us is refused, so a browser cannot claim a DID.
-2. Adds the user to our organisation with `addOrganisationMember`. This needs an existing registered user, so it may require `submitUserInput` first. **[verify]**
+2. Adds the user to our organisation with `addOrganisationMember`. This needs an existing registered user, so a new email account needs `submitUserInput` first, and that needs a first and last name (seen on testnet, 23 Dec 2026). We don't ask for a name: the browser enters "Peitho Guest", only when the node says the account has no profile, and `/safety` says so.
 3. Transfers a small amount with `fundAgent`, which the SDK also allows for human members.
 4. Records the sponsorship so it happens once.
 

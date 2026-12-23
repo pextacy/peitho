@@ -54,7 +54,7 @@ const ko: Record<string, string> = {
   "Sign in or create an account": "로그인하거나 계정 만들기",
   "There's no password, and a new email address gets a new account.": "비밀번호가 없어요. 새 이메일 주소에는 새 계정이 만들어져요.",
   "Send a new code": "새 코드 보내기",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "코드를 찾는 동안 이 페이지를 열어 두세요. 1분 안에 오지 않으면 스팸함을 확인해 주세요.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "코드는 1분 동안만 쓸 수 있으니 이 페이지를 열어 두세요. 이메일이 보이지 않으면 스팸함을 확인해 주세요.",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3에서 코드를 보낼 때 사용해요. 저희는 저장하지 않아요.",
   "You seal it in an enclave. The agent cannot see it.": "엔클레이브에 봉인해요. 에이전트는 볼 수 없어요.",
   "Send a new code in {n} s": "{n}초 후 새 코드 보내기",
@@ -374,6 +374,9 @@ const ko: Record<string, string> = {
   "Check": "검증하기",
   "Drawing…": "그리는 중…",
   "Get it as a picture": "이미지로 저장",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "권한을 읽을 테스트 크레딧이 부족해요. 새 계정은 첫 방에서 크레딧을 받아요.",
+  "Your name": "이름",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "묻지 않아요. 새 Terminal 3 계정에는 이름이 필요해서 ‘Peitho Guest’로 입력해요.",
 };
 
 export default ko;

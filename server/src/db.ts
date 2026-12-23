@@ -44,7 +44,8 @@ export interface Delivery extends Omit<RoundResult, "overlap"> {
   webhook_url: string;
   webhook_secret: string;
 }
-export type SponsorState = "pending" | "funding" | "done" | "failed";
+/** `no_profile`: Terminal 3 has no user record for this account, so it can't join us or be paid yet. */
+export type SponsorState = "pending" | "funding" | "done" | "failed" | "no_profile";
 export type ChatMessage = ChatLine;
 /** Parts the operator can stop at once, without a restart. See scripts/switch.ts. */
 export const SWITCHES = ["sponsor", "chat", "challenge"] as const;
@@ -242,7 +243,7 @@ export function openDb(path: string) {
       return "ok";
     },
     retrySponsorship: (did: string) =>
-      run("UPDATE sponsorships SET state = 'pending', tries = tries + 1 WHERE did = ? AND state = 'failed' AND tries < 3", did) === 1,
+      run("UPDATE sponsorships SET state = 'pending', tries = tries + 1 WHERE did = ? AND state IN ('failed', 'no_profile') AND tries < 3", did) === 1,
     pendingSponsorships: () =>
       (db.prepare("SELECT did FROM sponsorships WHERE state = 'pending' LIMIT 10").all() as { did: string }[]).map((r) => r.did),
     setSponsorship: (did: string, state: SponsorState) => run("UPDATE sponsorships SET state = ? WHERE did = ?", state, did),

@@ -54,7 +54,7 @@ const hi: Record<string, string> = {
   "Sign in or create an account": "साइन इन करें या खाता बनाएँ",
   "There's no password, and a new email address gets a new account.": "कोई पासवर्ड नहीं है। नए ईमेल पते के लिए नया खाता बनता है।",
   "Send a new code": "नया कोड भेजें",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "कोड देखते समय यह पेज खुला रखें। एक मिनट में न आए तो स्पैम फ़ोल्डर देखें।",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "कोड एक मिनट तक ही काम करता है, इसलिए यह पेज खुला रखें। ईमेल न दिखे तो स्पैम फ़ोल्डर देखें।",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 इसी पर आपको कोड भेजता है। हम इसे सेव नहीं करते।",
   "You seal it in an enclave. The agent cannot see it.": "आप इसे एन्क्लेव में सील करते हैं। एजेंट इसे नहीं देख सकता।",
   "Send a new code in {n} s": "{n} सेकंड में नया कोड भेजें",
@@ -374,6 +374,9 @@ const hi: Record<string, string> = {
   "Check": "जाँचें",
   "Drawing…": "तस्वीर बन रही है…",
   "Get it as a picture": "तस्वीर के रूप में पाएँ",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "अनुमति देखने के लिए काफ़ी टेस्ट क्रेडिट नहीं हैं। नए खातों को पहले रूम के साथ क्रेडिट मिलते हैं।",
+  "Your name": "आपका नाम",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "हम यह नहीं पूछते। Terminal 3 के नए खाते में नाम ज़रूरी है, इसलिए हम “Peitho Guest” लिखते हैं।",
 };
 
 export default hi;

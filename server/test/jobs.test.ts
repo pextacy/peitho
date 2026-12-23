@@ -34,6 +34,13 @@ describe("sponsoring", () => {
     expect(await run(c)).toBe("failed");
     expect(c.fundAgent).not.toHaveBeenCalled();
   });
+  it("says when the account has no profile yet, in the node's own words of 23 Dec 2026", async () => {
+    const c = client(no("RPC Error: input: user_did aa does not exist — can't attribute a non-user"), ok);
+    expect(await run(c)).toBe("no_profile");
+    expect(c.fundAgent).not.toHaveBeenCalled();
+    expect(db.retrySponsorship(ANN)).toBe(true);
+    expect(db.pendingSponsorships()).toEqual([ANN]);
+  });
   it("never repeats a transfer that may have gone through", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(await run(client(ok, no("timeout")))).toBe("funding");

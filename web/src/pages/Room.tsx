@@ -10,11 +10,12 @@ import { SealForm } from "../t3n/SealForm";
 import { ROOM_COST, ensureCredits, useSession } from "../t3n/session";
 import { day, termsLink } from "../terms";
 import { Action, Share } from "../ui/Action";
+import { Screen } from "../ui/Screen";
 import { SignIn } from "../ui/SignIn";
 import { Slips, type SlipState } from "../ui/Slips";
 import { Terms } from "../ui/Terms";
 import { StopReasons } from "../ui/StopReasons";
-import { BrokerChat } from "./BrokerChat";
+import { BrokerChat, NextStep } from "./BrokerChat";
 
 const POLL_MS = 5_000;
 const done = (s: RoomStatus) => s.state === "settled" || s.state === "closed";
@@ -120,47 +121,43 @@ export function Room({ roomId }: { roomId: string }) {
 
   if (problem) {
     return (
-      <section>
-        <h1>{t("This room can't be opened")}</h1>
+      <Screen title={t("This room can't be opened")} intro={<>
         <p role="alert">{problem}</p>
         {gone ? <Link className="button" href="/new">{t("Open a deal room")}</Link> : <Action run={loadTerms} busy={t("Opening the room…")}>{t("Try again")}</Action>}
-      </section>
+      </>} />
     );
   }
   if (!terms || (!looked && !status)) return <p role="status">{t("Opening the room…")}</p>;
 
-  const heading = (
-    <header className="room-head">
-      <h1>{terms.title}</h1>
+  const intro = (
+    <>
       <Terms terms={terms} />
       {status && waiting && <p className="hint">{t("Open until {date}.", { date: day(status.expires_at * 1000) })}</p>}
       {terms.platform && <p>{t("{name} can read this room's status and answer. It never sees your number.", { name: terms.platform })}</p>}
-    </header>
+    </>
   );
 
   if (!status && unread) {
     return (
-      <>
-        {heading}
+      <Screen title={terms.title} intro={intro}>
         <section>
           <p role="status">{explain(unread)}</p>
           <Action run={refresh} busy={t("Checking…")}>{t("Check now")}</Action>
           {!session && <SignIn why={t("Sign in again to continue.")} />}
         </section>
-      </>
+      </Screen>
     );
   }
 
   // Say so before anyone signs in and spends credits on a seat that isn't there.
   if (!status && terms.expired && !terms.taken && !isOwn(roomId)) {
     return (
-      <>
-        {heading}
+      <Screen title={terms.title} intro={intro}>
         <section>
           <p role="status">{t("This room has expired. Open a new one to try again.")}</p>
           <Link className="button" href="/new">{t("Open a deal room")}</Link>
         </section>
-      </>
+      </Screen>
     );
   }
 
@@ -168,8 +165,7 @@ export function Room({ roomId }: { roomId: string }) {
   // but someone signed in there who is not in the room is a second person on the same device.
   if (!status && (!secret || terms.taken || (isOwn(roomId) && !session))) {
     return (
-      <>
-        {heading}
+      <Screen title={terms.title} intro={intro}>
         <section>
           {terms.taken && !isOwn(roomId) && <p>{t("Two people are already in this room. Ask for a room of your own.")}</p>}
           {session ? (
@@ -184,14 +180,13 @@ export function Room({ roomId }: { roomId: string }) {
             </>
           )}
         </section>
-      </>
+      </Screen>
     );
   }
 
   if (!status) {
     return (
-      <>
-        {heading}
+      <Screen title={terms.title} intro={intro}>
         <section>
           <p>
             {terms.creator_role === "seller"
@@ -211,7 +206,7 @@ export function Room({ roomId }: { roomId: string }) {
           )}
         </section>
         <StopReasons roomId={roomId} />
-      </>
+      </Screen>
     );
   }
 
@@ -224,8 +219,7 @@ export function Room({ roomId }: { roomId: string }) {
   const them = { who: seller ? t("Buyer") : t("Seller"), detail: seller ? t("the most they'd pay") : t("the least they'd accept"), state: slip(status.sealed.them) };
 
   return (
-    <>
-      {heading}
+    <Screen title={terms.title} intro={intro}>
       <Slips
         you={you}
         them={them}
@@ -233,6 +227,8 @@ export function Room({ roomId }: { roomId: string }) {
       >
         <Answer status={status} show={showAnswer} />
       </Slips>
+      {waiting && <div className="check"><Action text run={refresh} busy={t("Checking…")}>{t("Check now")}</Action></div>}
+      {done(status) && <NextStep roomId={roomId} />}
 
       {!done(status) && status.state !== "expired" && !status.sealed.you && (
         <section>
@@ -270,10 +266,12 @@ export function Room({ roomId }: { roomId: string }) {
       )}
 
       {(done(status) || status.state === "expired") && (
-        <Link className="button quiet" href={termsLink({ ...terms, role: status.role })}>{t("Open a new room with these terms")}</Link>
+        <section>
+          <Link className="button quiet" href={termsLink({ ...terms, role: status.role })}>{t("Open a new room with these terms")}</Link>
+        </section>
       )}
-      {!done(status) && status.state !== "expired" && <Action quiet run={refresh} busy={t("Checking…")}>{t("Check now")}</Action>}
-      <BrokerChat roomId={roomId} status={status} />
+      {last && !done(status) && <NextStep roomId={roomId} />}
+      <BrokerChat roomId={roomId} />
       {status.role === terms.creator_role && <AssistantCode roomId={roomId} />}
       {status.role === terms.creator_role && (done(status) || status.state === "expired" || (status.state === "open" && !status.sealed.you)) && (
         <details>
@@ -282,7 +280,7 @@ export function Room({ roomId }: { roomId: string }) {
           <Action quiet busy={t("Deleting…")} run={async () => { await api(`/rooms/${roomId}/remove`, {}); forgetInvite(roomId); navigate("/rooms"); }}>{t("Delete the room")}</Action>
         </details>
       )}
-    </>
+    </Screen>
   );
 }
 

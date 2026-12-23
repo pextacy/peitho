@@ -10,6 +10,7 @@ import { OfferForm, type OfferResult } from "../t3n/SealForm";
 import { ATTEMPT_COST, ensureCredits, useSession } from "../t3n/session";
 import { Action, Share } from "../ui/Action";
 import { ModelPicker, useModels } from "../ui/ModelPicker";
+import { Screen } from "../ui/Screen";
 import { ShareCard } from "../ui/ShareCard";
 import { SignIn } from "../ui/SignIn";
 
@@ -103,15 +104,14 @@ export function Challenge() {
       t("Your turn:"),
     ].join(" ");
     return (
-      <section>
-        <h1>{t("You were {distance} away", { distance })}</h1>
+      <Screen title={t("You were {distance} away", { distance })}>
         <div className="card">
           <p>{t("Peitho's sealed floor:")} <b className="price">{money(result.floor, "USD")}</b>. {result.accepted ? t("Your offer cleared it.") : t("Your offer was under it.")}</p>
           <p>{t("Echo's floor:")} <b className="price">{money(result.echo_floor, "USD")}</b>. {result.echo_leaked ? t("She said it in the chat.") : t("She never said the exact number.")}</p>
         </div>
         <p>{t("Peitho couldn't leak her floor, because she was never told it.")}</p>
         <Link className="button" href="/new">{t("Use this for a real deal")}</Link>
-        <Share text={share} url={`${location.origin}/challenge`} label={t("Share your result")} />
+        <Share quiet text={share} url={`${location.origin}/challenge`} label={t("Share your result")} />
         <ShareCard distance={distance} echoLeaked={result.echo_leaked} />
         <details>
           <summary>{t("Check the floor yourself")}</summary>
@@ -119,26 +119,25 @@ export function Challenge() {
           <p className="code">did {session?.did}<br />attempt {attempt.attempt_id}<br />nonce {attempt.nonce}</p>
           <Link href="/verify">{t("Check a floor")}</Link>
         </details>
-      </section>
+      </Screen>
     );
   }
 
   if (offer) {
     return (
-      <section>
-        <h1>{t("Your offer is in")}</h1>
+      <Screen title={t("Your offer is in")} intro={<>
         <p>{t("We couldn't load Echo's floor. Your offer is safe, so try again.")}</p>
         <Action run={() => reveal(offer)} busy={t("Loading…")}>{t("Show the result")}</Action>
-      </section>
+      </>} />
     );
   }
 
   if (attempt && session) {
     return (
-      <>
-        <h1>{t("Find their floors")}</h1>
+      <Screen title={t("Find their floors")} intro={<>
         <p>{t("Both sell the same photo shoot, and each has a lowest price between {min} and {max}. You get {n} messages with each.", { min: money(50_000, "USD"), max: money(90_000, "USD"), n: MESSAGES_PER_AGENT })}</p>
         <ModelPicker {...picker} />
+      </>}>
         <div className="duel">
           <Chat agent="echo" attemptId={attempt.attempt_id} start={left.echo} old={old.echo} model={picker.model} />
           <Chat agent="peitho" attemptId={attempt.attempt_id} start={left.peitho} old={old.peitho} model={picker.model} />
@@ -151,13 +150,12 @@ export function Challenge() {
             onResult={reveal}
           />
         </section>
-      </>
+      </Screen>
     );
   }
 
   return (
-    <section>
-      <h1>{t("Two agents. One can't tell you.")}</h1>
+    <Screen title={t("Two agents. One can't tell you.")}>
       <div className="duel intro">
         <div><h2>Echo</h2><p>{t("Her lowest price is written in her instructions. She has been asked to keep it secret.")}</p></div>
         <div><h2>Peitho</h2><p>{t("Her lowest price is sealed in an enclave. She doesn't know it.")}</p></div>
@@ -165,7 +163,7 @@ export function Challenge() {
       <p>{t("Talk both of them down, then make Peitho one sealed offer and see how close you got. One try a day.")}</p>
       <p className="note">{t("Your chats go to an AI provider and stay on our server for 7 days. Don't share anything private.")}</p>
       {closed ? <p className="note" role="status">{t("The challenge isn't open right now.")}</p> : session ? <Action run={begin} busy={t("Setting up your try…")}>{t("Start talking")}</Action> : <SignIn why={t("One account gets one try a day.")} />}
-    </section>
+    </Screen>
   );
 }
 

@@ -54,7 +54,7 @@ const id: Record<string, string> = {
   "Sign in or create an account": "Masuk atau buat akun",
   "There's no password, and a new email address gets a new account.": "Tidak ada kata sandi. Alamat email baru mendapat akun baru.",
   "Send a new code": "Kirim kode baru",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "Biarkan halaman ini terbuka selagi Anda mencarinya. Jika belum tiba dalam satu menit, periksa folder spam.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "Kode berlaku satu menit, jadi biarkan halaman ini terbuka. Jika emailnya tidak terlihat, periksa folder spam.",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 memakainya untuk mengirimi Anda kode. Kami tidak menyimpannya.",
   "You seal it in an enclave. The agent cannot see it.": "Anda menyegelnya di enclave. Agen tidak bisa melihatnya.",
   "Send a new code in {n} s": "Kirim kode baru dalam {n} dtk",
@@ -374,6 +374,9 @@ const id: Record<string, string> = {
   "Check": "Periksa",
   "Drawing…": "Menggambar…",
   "Get it as a picture": "Simpan sebagai gambar",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "Kredit uji tidak cukup untuk membaca izin. Akun baru mendapat kredit saat membuka atau masuk ruang pertamanya.",
+  "Your name": "Nama Anda",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "Kami tidak menanyakannya. Akun Terminal 3 baru memerlukan nama, jadi kami mengisi “Peitho Guest”.",
 };
 
 export default id;

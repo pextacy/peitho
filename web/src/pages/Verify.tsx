@@ -6,6 +6,7 @@ import { challengeFloor, seedHash } from "../floor";
 import { money, t } from "../i18n";
 import { readPlayed, type Played } from "../played";
 import { Link } from "../router";
+import { Screen } from "../ui/Screen";
 
 const FIELDS = [["did", /^did:t3n:[0-9a-f]{40}$/], ["attempt", /^[0-9a-f]{32}$/], ["nonce", /^[0-9a-f]{64}$/]] as const;
 
@@ -19,9 +20,10 @@ export function Verify() {
   const ended = seasons?.filter((s) => s.seed !== null) ?? [];
 
   return (
-    <section>
-      <h1>{t("Check a floor")}</h1>
-      <p>{t("Peitho's floor comes from a secret seed and a random value your browser picked. We publish a fingerprint of the seed before a season and the seed after it, so you can see that we didn't choose your floor. The check runs on your device.")}</p>
+    <Screen
+      title={t("Check a floor")}
+      intro={<p>{t("Peitho's floor comes from a secret seed and a random value your browser picked. We publish a fingerprint of the seed before a season and the seed after it, so you can see that we didn't choose your floor. The check runs on your device.")}</p>}
+    >
       <p className="problem" role="alert">{problem}</p>
 
       <h2>{t("Your tries on this device")}</h2>
@@ -41,7 +43,7 @@ export function Verify() {
       ))}
 
       {ended.length > 0 && <ByHand seasons={ended} />}
-    </section>
+    </Screen>
   );
 }
 

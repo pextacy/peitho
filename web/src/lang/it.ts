@@ -54,7 +54,7 @@ const it: Record<string, string> = {
   "Sign in or create an account": "Acceda o crei un account",
   "There's no password, and a new email address gets a new account.": "Non c'è password. Un nuovo indirizzo email riceve un nuovo account.",
   "Send a new code": "Invia un nuovo codice",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "Tenga aperta questa pagina mentre lo cerca. Se non arriva entro un minuto, controlli la cartella spam.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "Il codice vale un minuto, quindi tenga aperta questa pagina. Se non vede l'e-mail, controlli la cartella spam.",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 la usa per inviarle un codice. Noi non la conserviamo.",
   "You seal it in an enclave. The agent cannot see it.": "Lei la sigilla in un'enclave. L'agente non può vederla.",
   "Send a new code in {n} s": "Invia un nuovo codice tra {n} s",
@@ -374,6 +374,9 @@ const it: Record<string, string> = {
   "Check": "Verifica",
   "Drawing…": "Creazione dell'immagine…",
   "Get it as a picture": "Salva come immagine",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "I crediti di prova non bastano per leggere l'autorizzazione. I nuovi account ricevono crediti con la prima stanza.",
+  "Your name": "Il suo nome",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "Non lo chiediamo. Un nuovo account Terminal 3 ne richiede uno, quindi inseriamo «Peitho Guest».",
 };
 
 export default it;

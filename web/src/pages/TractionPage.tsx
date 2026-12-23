@@ -3,6 +3,7 @@ import type { Traction } from "@peitho/shared";
 import { api } from "../api";
 import { explain } from "../copy";
 import { locale, t } from "../i18n";
+import { Screen } from "../ui/Screen";
 
 export function TractionPage() {
   const [counts, setCounts] = useState<Traction | null>(null);
@@ -36,9 +37,10 @@ export function TractionPage() {
     : [];
 
   return (
-    <section>
-      <h1>{t("Who's using Peitho")}</h1>
-      <p>{t("Counted from Terminal 3's activity log, not from our own analytics. These are accounts, not verified people: one person can have several.")}</p>
+    <Screen
+      title={t("Who's using Peitho")}
+      intro={<p>{t("Counted from Terminal 3's activity log, not from our own analytics. These are accounts, not verified people: one person can have several.")}</p>}
+    >
       <p className="problem" role="alert">{problem}</p>
       {counts && (counts.updated_at === null ? <p>{t("There are no counts yet. They appear after the first calls to the contract.")}</p> : (
         <>
@@ -55,6 +57,6 @@ export function TractionPage() {
           <p className="hint">{t("Updated")} {new Date(counts.updated_at).toLocaleString(locale())}</p>
         </>
       ))}
-    </section>
+    </Screen>
   );
 }

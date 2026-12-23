@@ -54,7 +54,7 @@ const es: Record<string, string> = {
   "Sign in or create an account": "Inicia sesión o crea una cuenta",
   "There's no password, and a new email address gets a new account.": "No hay contraseña. Un correo nuevo recibe una cuenta nueva.",
   "Send a new code": "Enviar un código nuevo",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "Deja esta página abierta mientras lo buscas. Si no llega en un minuto, revisa la carpeta de spam.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "El código vale durante un minuto, así que deja esta página abierta. Si no ves el correo, revisa la carpeta de spam.",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 lo usa para enviarte un código. No lo guardamos.",
   "You seal it in an enclave. The agent cannot see it.": "Lo sellas en un enclave. El agente no puede verlo.",
   "Send a new code in {n} s": "Enviar un código nuevo en {n} s",
@@ -374,6 +374,9 @@ const es: Record<string, string> = {
   "Check": "Comprobar",
   "Drawing…": "Dibujando…",
   "Get it as a picture": "Obtener como imagen",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "No hay créditos de prueba suficientes para leer el permiso. Las cuentas nuevas reciben créditos con su primera sala.",
+  "Your name": "Tu nombre",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "No lo pedimos. Una cuenta nueva de Terminal 3 necesita uno, así que ponemos «Peitho Guest».",
 };
 
 export default es;

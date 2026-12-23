@@ -54,7 +54,7 @@ const fr: Record<string, string> = {
   "Sign in or create an account": "Connectez-vous ou créez un compte",
   "There's no password, and a new email address gets a new account.": "Il n'y a pas de mot de passe. Une nouvelle adresse e-mail reçoit un nouveau compte.",
   "Send a new code": "Envoyer un nouveau code",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "Gardez cette page ouverte pendant que vous le cherchez. S'il n'arrive pas d'ici une minute, regardez dans vos spams.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "Le code est valable une minute, gardez donc cette page ouverte. Si vous ne voyez pas l'e-mail, regardez dans vos spams.",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 s'en sert pour vous envoyer un code. Nous ne la conservons pas.",
   "You seal it in an enclave. The agent cannot see it.": "Vous le scellez dans une enclave. L'agent ne peut pas le voir.",
   "Send a new code in {n} s": "Envoyer un nouveau code dans {n} s",
@@ -374,6 +374,9 @@ const fr: Record<string, string> = {
   "Check": "Vérifier",
   "Drawing…": "Création de l'image…",
   "Get it as a picture": "Obtenir en image",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "Il n'y a pas assez de crédits de test pour lire l'autorisation. Les nouveaux comptes en reçoivent avec leur première salle.",
+  "Your name": "Votre nom",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "Nous ne le demandons pas. Un nouveau compte Terminal 3 en exige un, nous inscrivons donc « Peitho Guest ».",
 };
 
 export default fr;

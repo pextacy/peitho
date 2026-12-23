@@ -3,6 +3,7 @@ import { getConfig, type Config } from "../api";
 import { t } from "../i18n";
 import { Link } from "../router";
 import { Dangers } from "../ui/Dangers";
+import { Screen } from "../ui/Screen";
 
 export function Safety() {
   const [config, setConfig] = useState<Config | null>(null);
@@ -15,11 +16,11 @@ export function Safety() {
     [t("The deal's title and terms"), t("On our server for 30 days. Anyone with the link can read them.")],
     [t("Chats"), t("On our server for 7 days, and with the AI provider that writes the replies.")],
     [t("Your email"), t("With Terminal 3, for signing in. Not on our server.")],
+    [t("Your name"), t("We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.")],
     [t("Invite links and challenge tries"), t("In this browser, so a reload doesn't lose them.")],
   ];
   return (
-    <section>
-      <h1>{t("Safety and data")}</h1>
+    <Screen title={t("Safety and data")}>
       <h2>{t("What we keep, and for how long")}</h2>
       <dl className="kept">
         {kept.map(([what, where]) => <div key={what}><dt>{what}</dt><dd>{where}</dd></div>)}
@@ -35,6 +36,6 @@ export function Safety() {
         <li><Link href="/verify">{t("Check a floor from the leak challenge")}</Link></li>
       </ul>
       {config?.contract && <p className="code">{t("Contract")} {config.contract}<br />{t("Broker")} {config.broker_did}</p>}
-    </section>
+    </Screen>
   );
 }

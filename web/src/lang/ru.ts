@@ -54,7 +54,7 @@ const ru: Record<string, string> = {
   "Sign in or create an account": "Войдите или создайте аккаунт",
   "There's no password, and a new email address gets a new account.": "Пароля нет. Для нового адреса почты создаётся новый аккаунт.",
   "Send a new code": "Отправить новый код",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "Не закрывайте эту страницу, пока ищете код. Если код не придёт за минуту, проверьте папку «Спам».",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "Код действует одну минуту, поэтому не закрывайте эту страницу. Если письма не видно, проверьте папку «Спам».",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 отправит на него код. Мы его не храним.",
   "You seal it in an enclave. The agent cannot see it.": "Вы запечатываете его в анклаве. Агент не может его увидеть.",
   "Send a new code in {n} s": "Отправить новый код через {n} с",
@@ -374,6 +374,9 @@ const ru: Record<string, string> = {
   "Check": "Проверить",
   "Drawing…": "Рисуем…",
   "Get it as a picture": "Получить картинкой",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "Не хватает тестовых кредитов, чтобы прочитать разрешение. Новые аккаунты получают кредиты с первой комнатой.",
+  "Your name": "Ваше имя",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "Мы его не спрашиваем. Новому аккаунту Terminal 3 оно нужно, поэтому мы указываем «Peitho Guest».",
 };
 
 export default ru;

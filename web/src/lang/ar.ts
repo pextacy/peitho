@@ -54,7 +54,7 @@ const ar: Record<string, string> = {
   "Sign in or create an account": "سجّل الدخول أو أنشئ حسابًا",
   "There's no password, and a new email address gets a new account.": "لا توجد كلمة مرور. كل بريد إلكتروني جديد يحصل على حساب جديد.",
   "Send a new code": "إرسال رمز جديد",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "أبقِ هذه الصفحة مفتوحة أثناء بحثك عنه. إذا لم يصل خلال دقيقة، فتحقق من مجلد الرسائل غير المرغوب فيها.",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "يعمل الرمز لمدة دقيقة واحدة، فأبقِ هذه الصفحة مفتوحة. إذا لم ترَ الرسالة، فتحقق من مجلد الرسائل غير المرغوب فيها.",
   "Terminal 3 uses it to send you a code. We don't store it.": "يستخدمه Terminal 3 ليرسل إليك رمزًا. نحن لا نخزّنه.",
   "You seal it in an enclave. The agent cannot see it.": "تختمه في جيب آمن. لا يمكن للوكيل رؤيته.",
   "Send a new code in {n} s": "إرسال رمز جديد بعد {n} ث",
@@ -374,6 +374,9 @@ const ar: Record<string, string> = {
   "Check": "تحقق",
   "Drawing…": "جارٍ الرسم…",
   "Get it as a picture": "احصل عليها كصورة",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "لا توجد أرصدة تجريبية كافية لقراءة الإذن. تحصل الحسابات الجديدة على أرصدة مع أول غرفة لها.",
+  "Your name": "اسمك",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "لا نطلبه. يحتاج حساب Terminal 3 الجديد إلى اسم، لذلك نُدخل «Peitho Guest».",
 };
 
 export default ar;

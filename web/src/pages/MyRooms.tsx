@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { Link } from "../router";
 import { useSession } from "../t3n/session";
 import { day, stateName } from "../terms";
+import { Screen } from "../ui/Screen";
 import { SignInScreen } from "../ui/SignInScreen";
 
 export function MyRooms() {
@@ -30,28 +31,28 @@ export function MyRooms() {
 
   if (signedOut) return <SignInScreen why={t("We show the rooms of your account.")} />;
   return (
-    <section>
-      <h1>{t("My rooms")}</h1>
+    <Screen title={t("My rooms")} intro={rooms && <>
+      <p className="hint">{t("From the last 30 days. Open a room to see its latest state.")}</p>
+      <Link className="button" href="/new">{t("Open a deal room")}</Link>
+    </>}>
       <p className="problem" role="alert">{problem}</p>
       {!rooms && !problem && <p role="status">{t("Loading…")}</p>}
-      {rooms && (
-        <>
-          <p className="hint">{t("From the last 30 days. Open a room to see its latest state.")}</p>
-          {rooms.length === 0 && <p>{t("You haven't opened or joined a room yet.")}</p>}
-          <ul className="rooms">
-            {rooms.map((r) => (
-              <li key={r.id}>
-                <Link href={`/room/${r.id}`}>
+      {rooms?.length === 0 && <p>{t("You haven't opened or joined a room yet.")}</p>}
+      {rooms && rooms.length > 0 && (
+        <ul className="rooms">
+          {rooms.map((r) => (
+            <li key={r.id}>
+              <Link href={`/room/${r.id}`}>
+                <span>
                   <strong>{r.title}</strong>
-                  <span>{r.role === "seller" ? t("You're selling") : t("You're buying")} · {day(r.created_at)}</span>
-                  <span>{stateName(r.state)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link className="button" href="/new">{t("Open a deal room")}</Link>
-        </>
+                  {r.role === "seller" ? t("You're selling") : t("You're buying")} · {day(r.created_at)}
+                </span>
+                <span>{stateName(r.state)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
-    </section>
+    </Screen>
   );
 }

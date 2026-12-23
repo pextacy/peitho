@@ -54,7 +54,7 @@ const zh: Record<string, string> = {
   "Sign in or create an account": "登录或创建账户",
   "There's no password, and a new email address gets a new account.": "无需密码。新的邮箱地址会获得一个新账户。",
   "Send a new code": "发送新验证码",
-  "Keep this page open while you look for it. If it doesn't arrive in a minute, check your spam folder.": "查找验证码时，请不要关闭此页面。如果一分钟内没有收到，请查看垃圾邮件文件夹。",
+  "The code works for one minute, so keep this page open. If you don't see the email, check your spam folder.": "验证码一分钟内有效，请不要关闭此页面。如果没有看到邮件，请查看垃圾邮件文件夹。",
   "Terminal 3 uses it to send you a code. We don't store it.": "Terminal 3 用它给你发送验证码。我们不保存它。",
   "You seal it in an enclave. The agent cannot see it.": "你把它封存在安全飞地中。智能体看不到它。",
   "Send a new code in {n} s": "{n} 秒后可重新发送",
@@ -374,6 +374,9 @@ const zh: Record<string, string> = {
   "Check": "验证",
   "Drawing…": "正在绘制…",
   "Get it as a picture": "保存为图片",
+  "There aren't enough test credits to read the permission. New accounts get credits with their first room.": "测试额度不足，无法读取授权。新账户会在第一个房间获得额度。",
+  "Your name": "你的姓名",
+  "We don't ask for it. A new Terminal 3 account needs one, so we enter “Peitho Guest”.": "我们不会询问。新的 Terminal 3 账户需要姓名，因此我们填写“Peitho Guest”。",
 };
 
 export default zh;
