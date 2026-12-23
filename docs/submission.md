@@ -9,7 +9,7 @@ Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-gran
 | App | https://peitho-production-2b0693a7.up.railway.app |
 | Traction page | https://peitho-production-2b0693a7.up.railway.app/traction |
 | Source | https://github.com/pextacy/peitho |
-| Demo video | TODO |
+| Demo video | https://youtu.be/DQx7IQWevds |
 | Contact | TODO |
 
 ## One line
@@ -57,22 +57,11 @@ Our own web page, the contract owner registering a new version, flaws in the enc
 
 Interview the first users, publish the season's seed, get the contract reviewed, and share upgrade control with other parties.
 
-## Demo video, under 3 minutes
+## Demo video
 
-Record at 1280 x 800 with a clean browser profile. Use a real second person for the deal. Never show `.env`, an inbox or a one-time code.
+https://youtu.be/DQx7IQWevds (1:12)
 
-| Time | On screen | Say |
-|---|---|---|
-| 0:00 | `/challenge`: ask Echo, then Peitho, for her lowest price | "Two agents, each with a lowest price. Echo has hers in her prompt. Peitho was never told hers." |
-| 0:20 | Front page | "To negotiate for you, an agent needs your limit. So it can lose it." |
-| 0:40 | Open a room, seal a number, share the link | "This goes encrypted from my browser to the enclave. The server only passes it on." |
-| 1:05 | The other phone: open the link, sign in, seal | "They see the terms, never my number." |
-| 1:25 | The answer on both screens | "Both get the same answer, and both numbers are deleted." |
-| 1:40 | Terminal: `npm run -s t3:smoke -- --agent-only` (free; the admin must have an active broker permission) | "The agent tries to seal and to withdraw. Both are refused." |
-| 2:00 | `/traction` | Read the real numbers, and how many accounts were left out. |
-| 2:25 | `/safety` | "This is what it doesn't protect you from." |
-
-Say that Echo leaked only if the recording shows it.
+Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, and the voice is AI-generated. It was filmed on a local copy of the app, and the buyer's test account was connected by script. Echo did not give up her price in this recording, and the video doesn't say she did.
 
 ## Last checks
 
