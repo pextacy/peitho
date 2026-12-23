@@ -6,8 +6,8 @@ Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-gran
 
 | What | Link |
 |---|---|
-| App | TODO |
-| Traction page | TODO, the app's address + `/traction` |
+| App | https://peitho-production-2b0693a7.up.railway.app |
+| Traction page | https://peitho-production-2b0693a7.up.railway.app/traction |
 | Source | https://github.com/pextacy/peitho |
 | Demo video | TODO |
 | Contact | TODO |
@@ -45,7 +45,7 @@ You can test the idea in the leak challenge. Echo has her lowest price in her pr
 
 ## Traction
 
-On 23 Dec 2026 at 20:20 Istanbul: **0 outside users.** The app had no public address. All calls so far come from five team and test accounts, listed in [excluded-dids.md](excluded-dids.md), and are not counted.
+On 23 Dec 2026 at 22:15 Istanbul: **0 outside users.** The app got its public address that evening. All calls so far come from six team and test accounts, listed in [excluded-dids.md](excluded-dids.md), and are not counted.
 
 Replace this with the numbers from `/traction` on the day. Say how many accounts were left out. Never add test accounts to the count.
 

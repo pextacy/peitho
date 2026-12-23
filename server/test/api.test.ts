@@ -145,6 +145,13 @@ describe("starting credits", () => {
     app = createApp({ db, contract: "", brokerDid: "" });
     expect((await call("/sponsor", "ce", {})).body.error).toBe("sponsorship_closed");
   });
+  it("count each visitor apart behind a host that sets X-Real-IP", async () => {
+    app = createApp({ db, contract: "", brokerDid: "", trustProxy: "real-ip", sponsor: { enabled: true, perIp: 1, perDay: 9 } });
+    const from = (who: string, ip: string) => call("/sponsor", who, {}, { "x-real-ip": ip, "x-forwarded-for": `${ip}, 100.64.0.2` });
+    expect((await from("ca", "203.0.113.1")).status).toBe(200);
+    expect((await from("cb", "203.0.113.1")).body.error).toBe("sponsorship_capped");
+    expect((await from("cb", "203.0.113.2")).status).toBe(200);
+  });
   it("retry a failure twice at most, and never one that may have been paid", async () => {
     await call("/sponsor", "ca", {});
     for (const expected of [200, 200, 503]) {

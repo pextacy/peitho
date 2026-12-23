@@ -13,4 +13,5 @@ RUN npm run build && mkdir -p data && chown node data
 USER node
 ENV HOST=0.0.0.0
 EXPOSE 8787
-CMD ["scripts/serve.sh"]
+# As root (a host with one container and one disk): both processes, as two users. Otherwise only the server.
+CMD ["sh", "-c", "if [ \"$(id -u)\" = 0 ]; then exec scripts/host.sh; else exec scripts/serve.sh; fi"]

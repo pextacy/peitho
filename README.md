@@ -4,7 +4,7 @@
 
 Two people each seal one price limit in a [Terminal 3](https://www.terminal3.io) enclave. An AI broker asks one question: do they overlap? It never sees either number, so nobody can talk it into revealing one. Both numbers are deleted when the answer comes back.
 
-> **Status, 23 Dec 2026:** the contract is registered on testnet and a full deal has run there with test accounts. The web app has not yet been used end to end on testnet by two people. There is no public address yet.
+> **Status, 23 Dec 2026:** the contract is registered on testnet and a full deal has run there with test accounts. The web app has not yet been used end to end on testnet by two people. Try it at https://peitho-production-2b0693a7.up.railway.app.
 
 ![The front page: two sentences with their prices blacked out, then "They have a deal."](docs/images/home.png)
 

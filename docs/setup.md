@@ -31,7 +31,15 @@ DOMAIN=peitho.example docker compose up -d --build
 docker compose exec web node_modules/.bin/tsx scripts/switch.ts chat off   # npm run switch, inside the container
 ```
 
-`compose.yaml` starts Caddy (which gets the certificate), the public server and the worker, with one shared disk. Only the worker is given `T3N_API_KEY`. `docs/` is read from the folder, so a new season or excluded account needs no rebuild. Tried on 23 Dec on one Mac with a local certificate and no keys: the server, HTTPS, the T3N pass-through, a clean stop and saved data worked. The worker has not run in a container with a real key, and no public host has been tried.
+`compose.yaml` starts Caddy (which gets the certificate), the public server and the worker, with one shared disk. Only the worker is given `T3N_API_KEY`. `docs/` is read from the folder, so a new season or excluded account needs no rebuild. Tried on 23 Dec on one Mac with a local certificate and no keys: the server, HTTPS, the T3N pass-through, a clean stop and saved data worked. This compose setup has not run on a public host; the live site uses Railway, below.
+
+**Railway** (how the live site runs since 23 Dec): one service, one volume at `/app/data`, one replica.
+
+```bash
+railway up --detach      # from this folder; .gitignore keeps .env out
+```
+
+The variables are the ones in `.env.example` that the server and the worker use, plus `RAILWAY_RUN_UID=0`, `HOST=0.0.0.0`, `PORT=8787` and `TRUST_PROXY=real-ip`. Don't upload the test keys or a season's seed. A volume belongs to one service, so `scripts/host.sh` runs both processes in one container as two users, and stops if the public server's user can read the organisation key. That is weaker than two containers. A change to `docs/excluded-dids.md` or `docs/seasons.md` needs a new deploy.
 
 Without compose: use one machine with a persistent disk and HTTPS; `t3_session` is a secure cookie. The `Dockerfile` runs the web server; run the same image with `npx tsx server/src/worker.ts` for the worker, sharing `/app/data`. Give `T3N_API_KEY` to the worker only. Set `TRUST_PROXY=1` if the host sets `X-Forwarded-For`. The image was built and started on 22 Dec with no keys; it has not run on a real host.
 

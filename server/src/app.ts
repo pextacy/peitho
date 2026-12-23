@@ -31,8 +31,8 @@ export interface AppOptions {
   /** Models a user may pick from. The first is the default. */
   models?: string[];
   sponsor?: { enabled: boolean; perIp: number; perDay: number };
-  /** Read the client address from the last X-Forwarded-For entry. Only behind our own proxy. */
-  trustProxy?: boolean;
+  /** Read the client address from the last X-Forwarded-For entry, or from X-Real-IP. Only behind a proxy that sets it. */
+  trustProxy?: boolean | "real-ip";
   webRoot?: string;
   /** docs/seasons.md: the published seed hashes. No seasons are listed when absent. */
   seasonsFile?: string;
@@ -106,7 +106,9 @@ export function createApp(options: AppOptions) {
     else if (++entry.n > max) fail(429, "slow_down");
   }
   function clientIp(c: Context): string {
-    const forwarded = options.trustProxy ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
+    const forwarded =
+      options.trustProxy === "real-ip" ? c.req.header("x-real-ip")?.trim()
+      : options.trustProxy ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
     if (forwarded) return ipGroup(forwarded);
     try {
       return ipGroup(getConnInfo(c).remote.address ?? "unknown");

@@ -48,7 +48,7 @@ const app = createApp({
     : undefined,
   models,
   sponsor: { enabled: env.SPONSOR_ENABLED === "1", perIp: number("SPONSOR_IP_DAILY_CAP", 5), perDay: number("SPONSOR_DAILY_CAP", 100) },
-  trustProxy: env.TRUST_PROXY === "1",
+  trustProxy: env.TRUST_PROXY === "real-ip" ? "real-ip" : env.TRUST_PROXY === "1",
   // Each look costs the broker about 70 credits. This only catches a page that closed right after sealing.
   watchMs: 10 * 60_000,
   webhookMs: 10_000,
