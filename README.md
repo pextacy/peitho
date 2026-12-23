@@ -8,7 +8,7 @@ Two people each seal one price limit in a [Terminal 3](https://www.terminal3.io)
 
 > **Status, 23 Dec 2026:** the contract is registered on testnet and a full deal has run there with test accounts. The web app has not yet been used end to end on testnet by two people. Try it at https://peitho-production-2b0693a7.up.railway.app.
 
-**[Watch the demo](https://youtu.be/DQx7IQWevds)** (1:12). Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, and the voice is AI-generated.
+**[Watch the demo](https://youtu.be/ZBoCTY5S0c0)** (1:12). Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, and the voice is AI-generated.
 
 ![The front page: two sentences with their prices blacked out, then "They have a deal."](docs/images/home.png)
 

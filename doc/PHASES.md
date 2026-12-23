@@ -95,7 +95,7 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 - [ ] Feature freeze: Thu 09:00
 - [ ] Collect quotes with written permission
 - [ ] Export proof and compare it with the traction page
-- [x] Record the video: https://youtu.be/DQx7IQWevds, 23 Dec, with test accounts
+- [x] Record the video: https://youtu.be/ZBoCTY5S0c0, 23 Dec, with test accounts
 - [ ] Fresh-clone test of the README (passed on a clean copy, 22 Dec; repeat on the public repository)
 - [ ] Search the full git history for secrets
 - [ ] **Submit by 15:00**

@@ -9,7 +9,7 @@ Copy for the [DoraHacks page](https://dorahacks.io/hackathon/t3-build-scale-gran
 | App | https://peitho-production-2b0693a7.up.railway.app |
 | Traction page | https://peitho-production-2b0693a7.up.railway.app/traction |
 | Source | https://github.com/pextacy/peitho |
-| Demo video | https://youtu.be/DQx7IQWevds |
+| Demo video | https://youtu.be/ZBoCTY5S0c0 |
 | Contact | TODO |
 
 ## One line
@@ -59,7 +59,7 @@ Interview the first users, publish the season's seed, get the contract reviewed,
 
 ## Demo video
 
-https://youtu.be/DQx7IQWevds (1:12)
+https://youtu.be/ZBoCTY5S0c0 (1:12)
 
 Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, and the voice is AI-generated. It was filmed on a local copy of the app, and the buyer's test account was connected by script. Echo did not give up her price in this recording, and the video doesn't say she did.
 
