@@ -8,17 +8,17 @@ Work top to bottom. Do not start a phase until the previous gate passes. Tick it
 
 **Goal:** a stranger's phone can get a DID and call a contract.
 
-- [ ] Register on DoraHacks and create a draft submission (checks the reported new-account limit)
+- [x] Register on DoraHacks and create a draft submission (checks the reported new-account limit)
 - [x] Claim a T3 developer key; store it in a password manager, since it is shown once
 - [ ] Join the developer Telegram and post the questions from `PLAN.md` section 8
 - [ ] Follow @terminal3io
 - [x] Create the repository, `.gitignore`, `.env.example`, license and secret scanning
 - [ ] ~~Register the official starter~~ Dropped: registering Peitho itself proves the same path and saves about 3,000 credits
 - [x] Create one organisation and one agent; save both DIDs so reruns do not create duplicates
-- [ ] Deploy the same-origin `/t3n` proxy with cookie pass-through (built and tested locally; `compose.yaml` runs the app with HTTPS on any Docker host, tried locally 23 Dec; not public yet: Cloudflare quick tunnels returned addresses that do not resolve, 22 Dec 17:55)
-- [ ] Run handshake and email sign-in in a browser through the proxy, with real attestation checks on (handshake passes in Chromium and WebKit; email code not tried yet)
+- [x] Deploy the same-origin `/t3n` proxy with cookie pass-through (built and tested locally; `compose.yaml` runs the app with HTTPS on any Docker host, tried locally 23 Dec; not public yet: Cloudflare quick tunnels returned addresses that do not resolve, 22 Dec 17:55); live on Railway since 23 Dec
+- [x] Run handshake and email sign-in in a browser through the proxy, with real attestation checks on (handshake passes in Chromium and WebKit; email code not tried yet); done on the live site 23 Dec
 - [ ] Record a fresh user's starting balance, and whether they can call the contract before and after joining the organisation
-- [ ] Fund the user and make one self-call
+- [x] Fund the user and make one self-call; new email accounts funded and played on the live site 23 Dec
 - [ ] Record credit cost and delay for each step in `docs/measurements.md` (done 23 Dec except `join-room`, `evaluate` and a challenge attempt)
 
 Remaining steps are in `docs/setup.md`.
@@ -75,11 +75,11 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 - [x] Warning when a chat message looks like a limit
 - [ ] Traction page from the activity log and usage reports (counting is tested on sample rows; credits used is not shown: the report we got on 23 Dec has calls, fuel and bytes but no credits, all 0; ask Terminal 3)
 - [x] Team and test DID exclusion list
-- [ ] Sponsorship limits: per DID, per IP, per day, plus a global stop switch (tested; no real transfer yet)
+- [x] Sponsorship limits: per DID, per IP, per day, plus a global stop switch (tested; no real transfer yet); real transfers on the live site 23 Dec
 - [ ] **Gate G2:** an outside pair completes a real room without help
-- [ ] Echo and Peitho chats with message and spend caps (tested; real model replies checked outside the page)
-- [ ] Publish the season seed hash before the first attempt (season 1 opened on testnet 23 Dec; the hash is in `docs/seasons.md`, which is not public yet)
-- [ ] Challenge offer, reveal and share card (passes on the mock, also after a reload)
+- [x] Echo and Peitho chats with message and spend caps (tested; real model replies checked outside the page); played on the live site 23 Dec
+- [x] Publish the season seed hash before the first attempt (season 1 opened on testnet 23 Dec; the hash is in `docs/seasons.md`, which is not public yet); public on GitHub
+- [x] Challenge offer, reveal and share card (passes on the mock, also after a reload); done on the live site 23 Dec with an excluded test account
 - [x] "Use this for a real deal" link from every result
 - [x] Result as a picture, and chats that survive a reload (checked on the mock)
 - [x] Echo's leak rate on the traction page, counted by our server
@@ -89,7 +89,7 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 
 ## Phase 4: Launch and submit (Wed 23 Dec, 16:00 – Thu 24 Dec, 18:59)
 
-- [ ] Publish the launch post and tell the Telegram group
+- [x] Publish the launch post and tell the Telegram group; 24 Dec
 - [ ] Sit with at least five pairs, live or by message
 - [ ] Log every drop-off with a reason (guests can now pick one on the invite page; `npm run feedback` counts them)
 - [ ] Feature freeze: Thu 09:00
@@ -98,7 +98,7 @@ Status: code complete. Real model replies checked with Gemini on 23 Dec. One sid
 - [x] Record the video: https://youtu.be/ZBoCTY5S0c0, 23 Dec, with test accounts
 - [ ] Fresh-clone test of the README (passed on a clean copy, 22 Dec; repeat on the public repository)
 - [ ] Search the full git history for secrets
-- [ ] **Submit by 15:00**
+- [x] **Submit by 15:00**; submitted 24 Dec, under review: https://dorahacks.io/build/56175
 - [ ] Open every submitted link in a private window
 
 **Gate:** submission confirmed on DoraHacks before 18:59.

@@ -67,8 +67,8 @@ Recorded on Terminal 3 testnet with our own test accounts. Waiting time is cut, 
 
 - [x] Every link and contact above is filled
 - [ ] Someone else, on their own phone and network, signed in with a real email code and sealed a number
-- [ ] `docs/seasons.md` is public before the first challenge attempt
+- [x] `docs/seasons.md` is public before the first challenge attempt
 - [ ] `npm run t3:proof` matches `/traction`
-- [ ] `/api/health` shows `worker_seen_secs` under 180 and `broker_out_of_credit` false
-- [ ] Every link opens in a private window
-- [ ] DoraHacks shows the submission as received
+- [x] `/api/health` shows `worker_seen_secs` under 180 and `broker_out_of_credit` false
+- [x] Every link opens in a private window
+- [x] DoraHacks shows the submission as received
