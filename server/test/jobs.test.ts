@@ -190,6 +190,28 @@ describe("model calls", () => {
     while (!db.reserveSpend(0, n)) n += 100;
     return n;
   };
+  it("asks a second time when the service hangs, and only then", async () => {
+    let calls = 0;
+    const stopped: number[] = [];
+    const ask = createAsk(db, {
+      apiKey: "test", baseUrl: "https://llm.example/v1", models: ["a/one"], dailyCapUsd: 1, inputUsdPerMTok: 4, outputUsdPerMTok: 20, secondAskMs: 20,
+      fetch: (_url, init) => {
+        const n = ++calls;
+        if (n !== 1) return Promise.resolve(Response.json(message("hi")));
+        return new Promise((_, reject) => init.signal!.addEventListener("abort", () => (stopped.push(n), reject(new Error("stopped")))));
+      },
+    });
+    expect(await ask("s", [], "hello")).toBe("hi");
+    expect([calls, stopped]).toEqual([2, [1]]);
+    expect(await ask("s", [], "hello")).toBe("hi");
+    expect(calls).toBe(3);
+  });
+  it("asks the other model once when the service is overloaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { ask, requests } = make({}, 503);
+    await expect(ask("s", [], "m")).rejects.toBeInstanceOf(LlmUnavailable);
+    expect(requests.map((r) => r.body.model)).toEqual(["a/one", "b/two"]);
+  });
   it("sends OpenRouter's format, with the picked model or the first", async () => {
     const { ask, requests } = make(message(" Hi "));
     expect(await ask("sys", [{ role: "user", text: "a" }, { role: "assistant", text: "b" }], "c")).toBe("Hi");
